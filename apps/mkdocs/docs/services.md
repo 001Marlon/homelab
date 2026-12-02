@@ -1,6 +1,6 @@
 # Services
 
-Alle Anwendungen laufen als Docker-Compose-Stack unter `/homelab/apps/<name>` auf dem Debian-Host. Quelle: die jeweilige `docker-compose.yml` im Repository.
+Alle Anwendungen laufen als Docker-Compose-Stack unter `/homelab/apps/<name>` auf dem Debian-Host. Quelle: die jeweilige `docker-compose.yml` im Repository. Raspberry Pi und VPS werden von Hand gepflegt, siehe [Weitere Hosts](#weitere-hosts).
 
 ## Öffentlich erreichbar
 
@@ -52,6 +52,58 @@ Bewusst nicht öffentlich, da Admin-Oberflächen bzw. Downloadclients ohne eigen
 | Netbird-Client | `apps/netbird` (Debian-Host) | VPN-Mesh-Beitritt des Docker-Hosts |
 | NetBird Server + Dashboard | VPS | Selbstgehostetes Management, `netbird.vps.marlonslk.de` |
 | NetBird Reverse Proxy + Traefik | VPS | TLS-Terminierung und Routing für die öffentlichen Domains oben |
+
+## Weitere Hosts
+
+Nicht in diesem Repository und nicht Teil der Pipeline: Die Stacks liegen ebenfalls unter `/homelab/apps/<name>`, werden aber von Hand gepflegt (`docker compose up -d` im jeweiligen Ordner). Beide Hosts hängen per Arcane-Agent an der Arcane-Instanz auf dem Debian-Host und erscheinen dort als eigene Umgebung.
+
+!!! warning
+    Ein Arcane-Agent gehört nie nach `apps/` in diesem Repository. Die Pipeline startet jede `docker-compose.yml` dort auf dem Debian-Host.
+
+### Raspberry Pi (`homelab-pi-5`)
+
+LAN `192.168.178.104`, NetBird-Peer `homelab-pi-5`.
+
+| Stack | Host-Port | Zweck |
+| --- | --- | --- |
+| `matchday` | 8200 | Aufstellungsplaner, öffentlich über `matchday.marlonslk.de` (siehe oben) |
+| `glance` | 8000 | Glance-Instanz auf dem Pi |
+| `netbird` | - | NetBird-Client (`network_mode: host`), VPN-Mesh-Beitritt des Pi |
+| `arcane-agent` | - | Arcane-Agent, verbindet sich per LAN zum Manager (`http://192.168.178.202:8002`) |
+
+### VPS
+
+`vps.marlonslk.de`, Login als `root`. Alle Domains (auch `*.vps.marlonslk.de`) zeigen per DNS auf den VPS.
+
+| Stack | Zweck |
+| --- | --- |
+| `netbird-reverse-proxy` | NetBird Server, Dashboard, Reverse Proxy, Traefik und CrowdSec (siehe [Infrastruktur](#infrastruktur)) |
+| `marlon-salewski.de` | Persönliche Website (nginx), läuft direkt auf dem VPS. Traefik routet `marlon-salewski.de` und `www.` dorthin, ohne NetBird. Quelle: Repository `001Marlon/marlon-salewski.de` |
+| `arcane-agent` | Arcane-Agent mit eigenem NetBird-Client (Peer `vps-arcane-agent`) |
+
+Daneben läuft der Beszel-Agent als systemd-Dienst (`beszel-agent.service`), nicht als Container.
+
+### Arcane-Agent auf dem VPS
+
+Der Manager ist öffentlich nur hinter dem Passwort-Gate erreichbar (`arcane.marlonslk.de` liefert dem Agent 401), und der VPS-Host selbst ist kein NetBird-Peer. Der Stack bringt deshalb einen eigenen NetBird-Client mit. Der Agent erreicht den Manager über die NetBird-IP des Debian-Hosts (`http://100.99.155.220:8002`).
+
+| Container | Aufgabe |
+| --- | --- |
+| `arcane-agent-netns` | `pause`-Container, hält den gemeinsamen Netzwerk-Namespace |
+| `arcane-agent-netbird` | NetBird-Client im Namespace von `netns`. Kein Konflikt mit UDP 51820 des `netbird-proxy` |
+| `arcane-agent` | Arcane-Agent im Namespace von `netns` |
+
+!!! note
+    Der `pause`-Container ist Absicht: Hängt der Agent direkt am NetBird-Container, verliert er nach dessen Neustart dauerhaft das Netzwerk, bleibt aber *healthy*. Der Healthcheck des Agents prüft nur den Prozess, nicht die Verbindung - maßgeblich ist der Status *Online* in Arcane.
+
+### Agent neu anbinden
+
+Beide Agents speichern ihren Schlüssel in `./data` (neben der `docker-compose.yml`). Geht der Ordner verloren:
+
+1. In Arcane bei der Umgebung unter *Connection & Agent* einen neuen Enrollment-Token erzeugen.
+2. Token als `ARCANE_AGENT_TOKEN` in `.env` eintragen (Rechte `600`), dann `docker compose up -d`.
+
+Auf dem VPS braucht der NetBird-Client nur dann einen neuen Setup-Key (`NB_SETUP_KEY` in `.env`), wenn auch `./netbird` verloren ist.
 
 ## Neue App hinzufügen
 
