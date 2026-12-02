@@ -6,9 +6,12 @@
 | --- | --- |
 | CPU | AMD Ryzen 7 5700G (8C/16T) |
 | Mainboard | ASRock B550M-ITX/ac |
-| RAM | 64 GB DDR4 (2×32 GB) |
+| RAM | 16 GB DDR4 (2×8 GB) |
 | System-Disk | Samsung 990 PRO NVMe (1 TB) |
-| Daten-Disks | 4× 4 TB HDD |
+| Daten-Disks | 2× 4 TB HDD |
+
+!!! warning
+    Den VMs ist zusammen mehr RAM zugeteilt, als physisch vorhanden ist: TrueNAS 8 GiB, Debian 12 GiB, bei 16 GB im Host (davon rund 14 GiB nutzbar). Im Betrieb bleibt deshalb oft nur gut 1 GiB frei.
 
 ## Aufteilung
 

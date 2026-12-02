@@ -1,0 +1,18 @@
+# Beszel-Agent für die Debian-VM. Liefert vor allem die RAM-/CPU-Werte der
+# einzelnen Docker-Container. Die Gesamtauslastung der Maschine kommt vom Agent
+# direkt auf dem Proxmox-Host. Der Hub läuft auf dem Raspberry Pi
+# (homelab-pi-5), der Agent verbindet sich per LAN zu ihm.
+services:
+  beszel-agent:
+    image: henrygd/beszel-agent:latest
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./beszel_agent_data:/var/lib/beszel-agent
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      HUB_URL: http://192.168.178.104:8009
+      # Universal-Token und öffentlicher Schlüssel des Hubs
+      TOKEN: ${TOKEN}
+      KEY: "${KEY}"

@@ -50,6 +50,7 @@ Bewusst nicht öffentlich, da Admin-Oberflächen bzw. Downloadclients ohne eigen
 | Komponente | Ort | Zweck |
 | --- | --- | --- |
 | Netbird-Client | `apps/netbird` (Debian-Host) | VPN-Mesh-Beitritt des Docker-Hosts |
+| Beszel-Agent | `apps/beszel-agent` (Debian-Host) | RAM/CPU pro Container für Beszel, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
 | NetBird Server + Dashboard | VPS | Selbstgehostetes Management, `netbird.vps.marlonslk.de` |
 | NetBird Reverse Proxy + Traefik | VPS | TLS-Terminierung und Routing für die öffentlichen Domains oben |
 
@@ -90,15 +91,16 @@ LAN `192.168.178.200`, Login als `root`. Außer Proxmox selbst läuft hier nur d
 
 ### Monitoring mit Beszel
 
-Der Hub läuft auf dem Pi und ist unter `beszel.marlonslk.de` ohne Zusatz-Passwort erreichbar - Beszel hat einen eigenen Login. Jeder Agent baut die Verbindung selbst per WebSocket zum Hub auf. Auf dem Debian-Host läuft bewusst kein Agent.
+Der Hub läuft auf dem Pi und ist unter `beszel.marlonslk.de` ohne Zusatz-Passwort erreichbar - Beszel hat einen eigenen Login. Jeder Agent baut die Verbindung selbst per WebSocket zum Hub auf. Die Gesamtauslastung der Hardware liefert der Agent auf dem Proxmox-Host. Der Agent in der Debian-VM zeigt zusätzlich, welcher Docker-Container wie viel RAM und CPU braucht.
 
 | System | Agent | Hub-Adresse des Agents |
 | --- | --- | --- |
 | `homelab-pi-5` | Container im Stack `beszel` | `http://localhost:8009` |
 | `homelab-pve01` | systemd-Dienst auf dem Proxmox-Host | `http://192.168.178.104:8009` (LAN) |
 | `vps` | systemd-Dienst auf dem VPS | `https://beszel.marlonslk.de` |
+| Debian-VM | Container `apps/beszel-agent` (Pipeline) | `http://192.168.178.104:8009` (LAN) |
 
-Alle Agents nutzen denselben dauerhaften Universal-Token und den öffentlichen Schlüssel des Hubs (beides in `/homelab/apps/beszel/.env` auf dem Pi). Ein neuer Agent mit diesem Token meldet sich beim ersten Start selbst als neues System an.
+Alle Agents nutzen denselben dauerhaften Universal-Token und den öffentlichen Schlüssel des Hubs (beides in `/homelab/apps/beszel/.env` auf dem Pi, für die Debian-VM zusätzlich unter `apps.beszel-agent` in `homelab-secrets.yml`). Ein neuer Agent mit diesem Token meldet sich beim ersten Start selbst als neues System an.
 
 !!! note
     Damit der Pi Container-Speicherwerte liefert, braucht Raspberry Pi OS `cgroup_enable=memory cgroup_memory=1` in `/boot/firmware/cmdline.txt` (Neustart nötig). Ohne meldet der Agent „bad memory stats".
