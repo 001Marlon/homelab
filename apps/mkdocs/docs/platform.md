@@ -15,6 +15,9 @@ flowchart TB
         Proxmox --> TrueNAS
         Proxmox --> Debian
         Debian --> Apps
+        Pi[Raspberry Pi 5<br/>homelab-pi-5]
+        PiApps[Docker-Compose Apps<br/>von Hand gepflegt]
+        Pi --> PiApps
     end
 
     subgraph VPS
@@ -27,22 +30,26 @@ flowchart TB
     Repo -->|Ansible| Debian
     Secrets -->|rendert tfvars & .env| Repo
     Apps -->|WireGuard Mesh| NBProxy
+    PiApps -->|WireGuard Mesh| NBProxy
+    PiApps -.->|Arcane-Agent| Apps
     Internet((Internet)) --> NBProxy
 ```
 
 ## Bausteine
 
-**Proxmox** ist der physische Host zu Hause und trägt zwei VMs: TrueNAS (Storage) und Debian (Docker-Host für alle Anwendungen).
+**Proxmox** ist der physische Host zu Hause und trägt zwei VMs: TrueNAS (Storage) und Debian (Docker-Host für alle Anwendungen aus diesem Repository).
 
 **Terraform** (`infrastructure/proxmox/terraform`) erstellt beide VMs deklarativ - VM-IDs, IP-Adressen, Festplatten-Zuordnung. Läuft von der Kontrollmaschine aus, bevor der Debian-Host überhaupt existiert.
 
 **Ansible** (`infrastructure/ansible`) konfiguriert den Debian-Host danach: installiert Docker, klont das Repository nach `/homelab`, rendert die Secrets jeder App und startet alle Docker-Compose-Stacks. Ein einzelner Playbook-Lauf reicht für den kompletten Zustand.
 
+**Raspberry Pi 5** (`homelab-pi-5`) ist ein zweiter Docker-Host im Heimnetz, außerhalb von Proxmox. Er ist nicht Teil von Terraform, Ansible oder der Pipeline: Seine Stacks (z. B. Matchday) werden von Hand gepflegt. Über NetBird hängt er im selben Mesh, öffentliche Apps erreicht der Reverse Proxy per `peer:`. Ein Arcane-Agent bindet ihn an die Arcane-Instanz auf dem Debian-Host an. Details unter [Weitere Hosts](services.md#weitere-hosts).
+
 **Docker Compose** startet jede Anwendung isoliert unter `/homelab/apps/<app>`. Jede App hat ihr eigenes Compose-File im Repository und ihre eigene, generierte `.env`-Datei.
 
 **homelab-secrets.yml** ist die einzige Quelle für alle Zugangsdaten - Terraform-Variablen, App-Secrets, NetBird-API-Token. Liegt nur auf der Kontrollmaschine, nie im Repository. Mehr dazu unter [Sicherheit](security.md).
 
-**NetBird** verbindet Docker-Host und VPS über ein WireGuard-Mesh. Der VPS betreibt zusätzlich die selbstgehostete NetBird-Management-Instanz und die Reverse-Proxy-Funktion, die einzelne Apps unter eigener Domain mit automatischem TLS-Zertifikat öffentlich erreichbar macht.
+**NetBird** verbindet Docker-Host, Raspberry Pi und VPS über ein WireGuard-Mesh. Der VPS betreibt zusätzlich die selbstgehostete NetBird-Management-Instanz und die Reverse-Proxy-Funktion, die einzelne Apps unter eigener Domain mit automatischem TLS-Zertifikat öffentlich erreichbar macht.
 
 ## Repository-Struktur
 
