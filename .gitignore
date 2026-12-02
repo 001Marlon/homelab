@@ -45,9 +45,6 @@ vault_pass.txt
 /apps/*/*
 !/apps/*/docker-compose.yml
 
-# Glance: Dashboard-Definition (Secrets nur per ${VAR} aus .env)
-!/apps/glance/config/
-
 # MkDocs: Doku-Quellen
 !/apps/mkdocs/mkdocs.yml
 !/apps/mkdocs/docs/

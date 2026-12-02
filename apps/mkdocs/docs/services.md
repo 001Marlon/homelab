@@ -8,7 +8,7 @@ Diese Apps haben einen NetBird-Reverse-Proxy-Service mit eigener Domain und auto
 
 | App | Domain | Host-Port | Zusatz-Passwort | Ordner |
 | --- | --- | --- | --- | --- |
-| Glance | marlonslk.de | 8000 | Nein (dient als öffentliche Startseite) | `apps/glance` |
+| Glance | marlonslk.de | 8000 | Nein (dient als öffentliche Startseite) | `/homelab/apps/glance` auf `homelab-pi-5`, nicht in diesem Repo |
 | MkDocs | docs.marlonslk.de | 8001 | Ja | `apps/mkdocs` |
 | Arcane | arcane.marlonslk.de | 8002 | Ja | `apps/arcane` |
 | Uptime Kuma | uptime.marlonslk.de | 8003 | Ja | `apps/uptime-kuma` |
@@ -68,7 +68,7 @@ LAN `192.168.178.104`, NetBird-Peer `homelab-pi-5`.
 | Stack | Host-Port | Zweck |
 | --- | --- | --- |
 | `matchday` | 8200 | Aufstellungsplaner, öffentlich über `matchday.marlonslk.de` (siehe oben) |
-| `glance` | 8000 | Glance-Instanz auf dem Pi |
+| `glance` | 8000 | Dashboard, öffentlich über `marlonslk.de`. API-Keys für die Widgets in `.env`, Widgets sprechen die Dienste über die LAN-IP des Debian-Hosts an |
 | `netbird` | - | NetBird-Client (`network_mode: host`), VPN-Mesh-Beitritt des Pi |
 | `arcane-agent` | - | Arcane-Agent, verbindet sich per LAN zum Manager (`http://192.168.178.202:8002`) |
 | `beszel` | 8009 | Beszel-Hub (Weboberfläche) und Beszel-Agent für den Pi selbst, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
