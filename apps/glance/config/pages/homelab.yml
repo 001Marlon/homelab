@@ -44,7 +44,8 @@
               icon: sh:arcane
             - title: Beszel
               url: https://beszel.marlonslk.de
-              check-url: http://${HOST}:8009/api/health
+              # Hub läuft auf dem Raspberry Pi (homelab-pi-5)
+              check-url: http://192.168.178.104:8009/api/health
               icon: sh:beszel
             - title: Uptime Kuma
               url: https://uptime.marlonslk.de
