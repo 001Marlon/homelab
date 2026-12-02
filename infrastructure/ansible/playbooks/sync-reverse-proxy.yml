@@ -19,6 +19,14 @@
   vars:
     force_update: false
     np: "{{ secrets.netbird_reverse_proxy }}"
+    # Ziel-Geräte: "homelab-debian" kommt implizit aus docker_host_peer_id/_ip,
+    # weitere Geräte stehen unter np.peers. Ein Service wählt sein Gerät mit
+    # "peer: <name>", ohne Angabe gilt default_peer.
+    proxy_peers: >-
+      {{ {'homelab-debian': {'id': np.docker_host_peer_id, 'ip': np.docker_host_peer_ip}}
+         | combine(np.peers | default({})) }}
+    default_peer: "{{ np.default_peer | default('homelab-debian') }}"
+    target_peer: "{{ proxy_peers[item.peer | default(default_peer)] }}"
     # Wunschzustand eines Service-Eintrags als JSON-Body für die API
     service_mode: "{{ item.mode | default('http') }}"
     base_body:
@@ -28,10 +36,10 @@
       listen_port: "{{ item.listen_port | default(0) }}"
       enabled: true
       targets:
-        - target_id: "{{ np.docker_host_peer_id }}"
+        - target_id: "{{ target_peer.id }}"
           target_type: peer
           protocol: "{{ service_mode }}"
-          host: "{{ np.docker_host_peer_ip }}"
+          host: "{{ target_peer.ip }}"
           port: "{{ item.port }}"
           enabled: true
     auth_block:
@@ -45,8 +53,8 @@
       {{ [service_mode,
           item.listen_port | default(0) | int,
           true,
-          np.docker_host_peer_id,
-          np.docker_host_peer_ip,
+          target_peer.id,
+          target_peer.ip,
           item.port | int,
           service_mode,
           (item.password_protected | default(true) | bool) if service_mode == 'http' else '-']
@@ -69,6 +77,22 @@
     - name: Load homelab secrets
       ansible.builtin.set_fact:
         secrets: "{{ lookup('file', playbook_dir + '/../../../homelab-secrets.yml') | from_yaml }}"
+
+    # Vor jedem Schreib- oder Löschzugriff: ein Tippfehler im Peer-Namen
+    # soll den Lauf abbrechen, nicht Services auf das falsche Gerät legen.
+    - name: Check that every service targets a known peer
+      ansible.builtin.assert:
+        that:
+          - (item.peer | default(default_peer)) in proxy_peers
+          - proxy_peers[item.peer | default(default_peer)].id | default('') | length > 0
+          - proxy_peers[item.peer | default(default_peer)].ip | default('') | length > 0
+        fail_msg: >-
+          {{ item.domain }}: Peer "{{ item.peer | default(default_peer) }}" fehlt unter
+          netbird_reverse_proxy.peers oder hat keine id/ip. Bekannt: {{ proxy_peers.keys() | list | join(', ') }}
+        quiet: true
+      loop: "{{ np.services }}"
+      loop_control:
+        label: "{{ item.domain }}"
 
     - name: Get existing reverse proxy services
       ansible.builtin.uri:

@@ -47,7 +47,7 @@ Nach dem Update: Login/UI prüfen, Logs auf Fehler kontrollieren.
 
 Nur für Apps ohne sensible Admin-/Download-Oberfläche - siehe [Sicherheit](security.md).
 
-1. In `homelab-secrets.yml` unter `netbird_reverse_proxy.services` einen Eintrag mit `domain` und `port` ergänzen.
+1. In `homelab-secrets.yml` unter `netbird_reverse_proxy.services` einen Eintrag mit `domain` und `port` ergänzen. Läuft die App nicht auf dem Debian-Host, zusätzlich `peer: <name>` setzen (siehe unten).
 2. Ausführen:
 
 ```bash
@@ -61,6 +61,24 @@ Bestehende Services werden nur aktualisiert, wenn sie vom deklarierten Stand abw
 
 !!! note
     Das gemeinsame Passwort (`shared_password`) kann nicht verglichen werden. Nach einer Änderung einmal mit `-e force_update=true` ausführen, dann werden alle bestehenden Services neu geschrieben.
+
+### App auf einem anderen Gerät veröffentlichen
+
+Der Docker-Host (`docker_host_peer_id`/`docker_host_peer_ip`) heißt im Playbook implizit `homelab-debian` und ist das Standardziel. Weitere Geräte werden einmalig unter `netbird_reverse_proxy.peers` eingetragen (Peer-ID und NetBird-IP aus dem NetBird-Dashboard unter *Peers*), der Service verweist dann per Name darauf:
+
+```yaml
+netbird_reverse_proxy:
+  peers:
+    homelab-pi-5:
+      id: "<Peer-ID>"
+      ip: "100.x.x.x"
+  services:
+    - domain: matchday.marlonslk.de
+      port: 8200
+      peer: homelab-pi-5
+```
+
+Ein unbekannter Peer-Name bricht den Playbook-Lauf ab, bevor irgendein Service angelegt, geändert oder gelöscht wird. Mit `default_peer: <name>` lässt sich das Standardziel für Einträge ohne `peer:` ändern.
 
 ### Einzelnen Service vom Passwortschutz ausnehmen
 
