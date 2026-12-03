@@ -26,7 +26,7 @@ Innerhalb von `apps.<name>` steht optionalen, noch nicht eingerichteten Integrat
 
 ## Öffentliche vs. interne Erreichbarkeit
 
-Nur Apps ohne sensible Admin- oder Download-Oberfläche bekommen eine öffentliche Domain (siehe [Services](services.md)). Download-Clients wie SABnzbd bleiben bewusst nur per VPN/LAN erreichbar - das sind übliche Angriffsziele, wenn sie ohne Zusatz-Auth im Internet stehen. Einzige Ausnahme ist Mediarium, das immer hinter dem Zusatz-Passwort liegt (siehe [Services](services.md)).
+Nur Apps ohne sensible Admin- oder Download-Oberfläche bekommen eine öffentliche Domain (siehe [Services](services.md)). Download-Clients wie SABnzbd bleiben bewusst nur per VPN/LAN erreichbar - das sind übliche Angriffsziele, wenn sie ohne Zusatz-Auth im Internet stehen. Einzige Ausnahmen sind Mediarium und HolyArrs, die immer hinter dem Zusatz-Passwort liegen (siehe [Services](services.md)).
 
 ## Reverse-Proxy-Schutz
 

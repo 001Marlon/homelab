@@ -18,10 +18,14 @@ Diese Apps haben einen NetBird-Reverse-Proxy-Service mit eigener Domain und auto
 | Beszel | beszel.marlonslk.de | 8009 | Nein (eigener Login, Agents verbinden sich per WebSocket zum Hub) | `/homelab/apps/beszel` auf `homelab-pi-5`, nicht in diesem Repo |
 | Jellyfin | jellyfin.marlonslk.de | 8100 | Nein (eigener Login, Zusatz-Passwort stört die Jellyfin-Apps) | `apps/jellyfin` |
 | Mediarium | mediarium.marlonslk.de | 8109 | Ja | `apps/mediarium` |
+| HolyArrs | arr.marlonslk.de | 8110 | Ja | `apps/holyarrs` |
 | Matchday | matchday.marlonslk.de | 8200 | Nein (Team-Zugriff ohne Hürde) | `/homelab/apps/matchday` auf `homelab-pi-5`, nicht in diesem Repo |
 
 !!! warning
-    Mediarium ist eine bewusste Ausnahme von der Regel, Download-Clients nur per VPN/LAN erreichbar zu machen (siehe [Sicherheit](security.md)). Das Zusatz-Passwort darf hier deshalb nicht abgeschaltet werden.
+    Mediarium und HolyArrs sind bewusste Ausnahmen von der Regel, Download-Clients nur per VPN/LAN erreichbar zu machen (siehe [Sicherheit](security.md)). Das Zusatz-Passwort darf hier deshalb nicht abgeschaltet werden.
+
+!!! note
+    HolyArrs läuft parallel zu Mediarium und teilt sich mit ihm und SABnzbd das `/data`-Volume (Hardlinks), arbeitet aber nur in eigenen Ordnern: Bibliothek unter `/data/holyarrs/{movies,tv,music}`, Downloads über die SABnzbd-Kategorie `holyarrs`. `/data/movies`, `/data/tv` und `/data/downloads/mediarium` gehören Mediarium. Details im Kopf von `apps/holyarrs/docker-compose.yml`.
 
 Verwaltet über `infrastructure/ansible/playbooks/sync-reverse-proxy.yml`, gesteuert durch die `services`-Liste in `homelab-secrets.yml`. Ohne Angabe zeigt ein Service auf den Debian-Host; Apps auf anderen Geräten (z. B. dem Raspberry Pi) wählen ihr Ziel per `peer:`.
 
