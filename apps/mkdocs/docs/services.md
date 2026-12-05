@@ -74,7 +74,7 @@ LAN `192.168.178.104`, NetBird-Peer `homelab-pi-5`.
 | Stack | Host-Port | Zweck |
 | --- | --- | --- |
 | `matchday` | 8200 | Aufstellungsplaner, öffentlich über `matchday.marlonslk.de` (siehe oben) |
-| `glance` | 8000 | Dashboard, öffentlich über `marlonslk.de`. API-Keys für die Widgets in `.env`, Widgets sprechen die Dienste über die LAN-IP des Debian-Hosts an |
+| `glance` | 8000 | Dashboard, öffentlich über `marlonslk.de`. API-Keys für die Widgets in `.env`, Widgets sprechen die Dienste über die LAN-IP des Debian-Hosts an (Dienste auf dem Pi über `192.168.178.104`). Das Widget *Geräte* zeigt alle Systeme aus Beszel, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
 | `netbird` | - | NetBird-Client (`network_mode: host`), VPN-Mesh-Beitritt des Pi |
 | `arcane` | 8002 | Arcane-Manager (Weboberfläche), öffentlich über `arcane.marlonslk.de`. Verwaltet den Pi direkt über den lokalen Docker-Socket, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane) |
 | `beszel` | 8009 | Beszel-Hub (Weboberfläche) und Beszel-Agent für den Pi selbst, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
@@ -108,6 +108,8 @@ Der Hub läuft auf dem Pi und ist unter `beszel.marlonslk.de` ohne Zusatz-Passwo
 | Debian-VM | Container `apps/beszel-agent` (Pipeline) | `http://192.168.178.104:8009` (LAN) |
 
 Alle Agents nutzen denselben dauerhaften Universal-Token und den öffentlichen Schlüssel des Hubs (beides in `/homelab/apps/beszel/.env` auf dem Pi, für die Debian-VM zusätzlich unter `apps.beszel-agent` in `homelab-secrets.yml`). Ein neuer Agent mit diesem Token meldet sich beim ersten Start selbst als neues System an.
+
+**Glance-Widget *Geräte*:** Glance loggt sich als Nur-Lese-Benutzer (Rolle `readonly` in Beszel) ein und zeigt pro System Status, CPU, RAM und Disk. Ein Klick öffnet das System in Beszel. Zugangsdaten stehen als `BESZEL_USER`/`BESZEL_PASSWORD` in `/homelab/apps/glance/.env` auf dem Pi (Passwort ohne `"` und `$`). Damit der Benutzer alle Systeme sieht, läuft der Hub mit `SHARE_ALL_SYSTEMS=true`.
 
 !!! note
     Damit der Pi Container-Speicherwerte liefert, braucht Raspberry Pi OS `cgroup_enable=memory cgroup_memory=1` in `/boot/firmware/cmdline.txt` (Neustart nötig). Ohne meldet der Agent „bad memory stats".
