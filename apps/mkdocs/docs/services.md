@@ -20,6 +20,7 @@ Diese Apps haben einen NetBird-Reverse-Proxy-Service mit eigener Domain und auto
 | Mediarium | mediarium.marlonslk.de | 8109 | Ja | `apps/mediarium` |
 | HolyArrs | arr.marlonslk.de | 8110 | Ja | `apps/holyarrs` |
 | Matchday | matchday.marlonslk.de | 8200 | Nein (Team-Zugriff ohne Hürde) | `/homelab/apps/matchday` auf `homelab-pi-5`, nicht in diesem Repo |
+| Home Assistant | home.marlonslk.de | 8123 | Ja (Companion-App deshalb nur per VPN/LAN) | `/homelab/apps/homeassistant` auf `homelab-pi-5`, nicht in diesem Repo |
 
 !!! warning
     Mediarium und HolyArrs sind bewusste Ausnahmen von der Regel, Download-Clients nur per VPN/LAN erreichbar zu machen (siehe [Sicherheit](security.md)). Das Zusatz-Passwort darf hier deshalb nicht abgeschaltet werden.
@@ -77,6 +78,7 @@ LAN `192.168.178.104`, NetBird-Peer `homelab-pi-5`.
 | `netbird` | - | NetBird-Client (`network_mode: host`), VPN-Mesh-Beitritt des Pi |
 | `arcane` | 8002 | Arcane-Manager (Weboberfläche), öffentlich über `arcane.marlonslk.de`. Verwaltet den Pi direkt über den lokalen Docker-Socket, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane) |
 | `beszel` | 8009 | Beszel-Hub (Weboberfläche) und Beszel-Agent für den Pi selbst, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
+| `homeassistant` | 8123 | Home Assistant, öffentlich über `home.marlonslk.de`. Host-Netzwerk für die Geräte-Erkennung im LAN. `config/configuration.yaml` vertraut dem Proxy aus dem NetBird-Netz (`http.trusted_proxies: 100.99.0.0/16`), ohne den Block antwortet HA über die Domain mit 400 |
 
 ### VPS
 
