@@ -94,7 +94,7 @@ KI-Agent von Nous Research (`/homelab/apps/hermes`). Das Image baut auf dem offi
 | SSH-Key | `~/.ssh/id_ed25519_hermes` (Kommentar `marlon-pi-hermes`), nur für den Agenten. Read-only nach `/opt/data/home/.ssh/` und `/opt/data/.ssh/` gemountet. Zugriff auf einen Host bekommt der Agent erst, wenn der Public Key dort in `authorized_keys` steht |
 | Wake-on-LAN | `wakeonlan <MAC>` im Container |
 
-Ersteinrichtung (API-Keys, Modell) läuft interaktiv im Stack-Ordner: `docker compose run --rm hermes setup`, danach `docker compose up -d`. Update: `docker compose build --pull && docker compose up -d`.
+Ersteinrichtung (API-Keys, Modell) läuft interaktiv im laufenden Container: `docker exec -it hermes hermes setup`, danach im Stack-Ordner `docker compose restart`. Kein `docker compose run` - das startet ein zweites Dashboard auf demselben Port. Update: `docker compose build --pull && docker compose up -d`.
 
 !!! warning "Dashboard nie öffentlich machen"
     Laut Hermes-Doku haben Scanner offen erreichbare Dashboards gefunden und den Agenten dazu gebracht, SSH-Keys als Hintertür zu hinterlegen. Das Dashboard bleibt deshalb hinter NetBird und Login. Der Agent-Key bekommt nur Zugriff auf Hosts, die er wirklich braucht.
