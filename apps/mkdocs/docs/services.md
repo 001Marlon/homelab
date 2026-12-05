@@ -91,7 +91,7 @@ KI-Agent von Nous Research (`/homelab/apps/hermes`). Das Image baut auf dem offi
 | Daten | `~/.hermes` auf dem Pi (= `/opt/data` im Container): Konfiguration, API-Keys (`.env`), Sessions. Mit `HERMES_UID`/`HERMES_GID` = `1000` gehören die Dateien `marlon` |
 | Dashboard | `http://100.99.157.187:9119`, nur über NetBird. Bindet ausschließlich an die NetBird-IP (`HERMES_DASHBOARD_HOST`), nicht an LAN oder localhost. Login mit Benutzer/Passwort aus `/homelab/apps/hermes/.env` (`DASHBOARD_USER`/`DASHBOARD_PASSWORD`, Rechte `600`). Nie in den NetBird-Reverse-Proxy eintragen |
 | Gateway-API | Port 8642, lauscht nur auf `127.0.0.1` |
-| SSH-Key | `~/.ssh/id_ed25519_hermes` (Kommentar `marlon-pi-hermes`), nur für den Agenten. Read-only nach `/opt/data/home/.ssh/` und `/opt/data/.ssh/` gemountet. Zugriff auf einen Host bekommt der Agent erst, wenn der Public Key dort in `authorized_keys` steht |
+| SSH-Key | `~/.ssh/id_ed25519_hermes` (Kommentar `marlon-pi-hermes`), nur für den Agenten. Read-only nach `/opt/data/home/.ssh/` und `/opt/data/.ssh/` gemountet. Eingetragen als `marlon` auf dem Pi, als `root` auf Proxmox-Host und VPS (jeweils von Hand in `authorized_keys`) und in `terraform.ssh_public_keys` in `homelab-secrets.yml` (Debian-VM und Runner, wirksam erst nach einem Terraform-Lauf). Nicht auf TrueNAS |
 | Wake-on-LAN | `wakeonlan <MAC>` im Container |
 
 Ersteinrichtung (API-Keys, Modell) läuft interaktiv im laufenden Container: `docker exec -it hermes hermes setup`, danach im Stack-Ordner `docker compose restart`. Kein `docker compose run` - das startet ein zweites Dashboard auf demselben Port. Update: `docker compose build --pull && docker compose up -d`.
