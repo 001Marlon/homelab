@@ -125,6 +125,6 @@ Diese Pfade zuerst sichern:
 
 - `/homelab/apps/immich`
 - `/homelab/apps/paperless`
-- `/homelab/apps/mediarium/config`
+- `/homelab/apps/holyarrs/data` (plus Key-Kit aus HolyArrs)
 - `/homelab/apps/jellyfin/config`
 - `homelab-secrets.yml` (nur außerhalb des Repos, z. B. Passwort-Manager)

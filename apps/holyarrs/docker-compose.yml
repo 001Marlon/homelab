@@ -1,36 +1,34 @@
 # ============================================================
 # HolyArrs - All-in-one für Serien, Filme und Musik (Suche,
-# Requests, Import). Läuft PARALLEL zu Mediarium, ohne ihm in
-# die Quere zu kommen:
+# Requests, Import). Hat Mediarium am 2026-12-05 abgelöst und
+# verwaltet die bestehende Bibliothek direkt.
 #
-# - Eigener Port (8110), eigener Container, eigene Config
-# - Gleiches /data-Volume wie Mediarium und SABnzbd: Imports
-#   per Hardlink statt Kopie geht nur innerhalb EINES Mounts
-#   (getrennte Bind-Mounts desselben Shares reichen nicht)
-# - Eigene Unterordner, damit Mediarium und HolyArrs nie
-#   dieselben Dateien umbenennen, upgraden oder löschen:
+# Ein einziges /data-Volume für Bibliothek UND Downloads (wie
+# SABnzbd und Jellyfin): Imports per Hardlink statt Kopie gehen
+# nur innerhalb EINES Mounts.
 #
 # /homelab/data/media
-# ├── movies, tv                (gehört Mediarium - nicht anfassen)
-# ├── holyarrs
-# │   ├── movies               (Bibliotheksordner in HolyArrs)
-# │   ├── tv
-# │   └── music
+# ├── movies                   (Stammordner Filme)
+# ├── tv                       (Stammordner Serien)
+# ├── music                    (Stammordner Musik)
 # └── downloads
-#     ├── mediarium            (gehört Mediarium)
 #     └── usenet
+#         ├── incomplete       (SABnzbd Temp-Ordner)
 #         └── holyarrs         (SABnzbd-Kategorie "holyarrs")
 #
 # Kein eingebauter Downloader: HolyArrs nutzt SABnzbd
-# (http://192.168.178.202:8102) mit eigener Kategorie.
+# (http://192.168.178.202:8102) mit eigener Kategorie. Jellyfin
+# unter http://192.168.178.202:8100.
 #
-# /config liegt auf der lokalen Platte der VM (Datenbank darf
-# nicht auf NFS). Darin liegt auch holyarrs.key - nach dem
-# Einrichten unter Settings > Backups > "Download key kit"
-# sichern, ohne den Key sind Backups der Zugangsdaten wertlos.
+# /config liegt in ./data auf der lokalen Platte der VM
+# (Datenbank darf nicht auf NFS). Darin liegt auch holyarrs.key -
+# nach dem Einrichten unter Settings > Backups > "Download key
+# kit" sichern, ohne den Key sind Backups der Zugangsdaten
+# wertlos. ./config ist der verworfene erste Einrichtungsversuch
+# (bis 2026-12-05) und kann gelöscht werden.
 #
 # Öffentlich unter arr.marlonslk.de, immer hinter dem
-# NetBird-Zusatzpasswort (wie Mediarium, siehe security.md).
+# NetBird-Zusatzpasswort (steuert Downloads, siehe security.md).
 # ============================================================
 
 services:
@@ -56,5 +54,5 @@ services:
       # nach Fehlversuchen) statt immer nur die Proxy-IP.
       HOLYARRS_TRUSTED_PROXIES: 100.64.0.0/10
     volumes:
-      - ./config:/config
+      - ./data:/config
       - /homelab/data/media:/data

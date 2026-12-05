@@ -2,7 +2,7 @@
 # SABnzbd - Usenet-Downloadclient
 #
 # Nur per VPN/LAN erreichbar (keine öffentliche Domain).
-# Gleicher /data-Mount wie Mediarium, damit Imports per
+# Gleicher /data-Mount wie HolyArrs, damit Imports per
 # Hardlink/Atomic-Move statt Kopie laufen.
 # ============================================================
 
