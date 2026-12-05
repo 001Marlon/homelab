@@ -21,3 +21,27 @@
     content: |
       ssh_deletekeys: false
     mode: "0644"
+
+# SSH-Zugang als root: die Admin-Keys aus terraform.ssh_public_keys (dieselben,
+# die Terraform per Cloud-Init setzt) plus docker_host_extra_ssh_keys, die nur
+# auf dem Debian-Host gelten sollen (z. B. der Hermes-Agent, nicht der Runner).
+# Nur ergänzen, nie entfernen - der Deploy-Key des Runners steht ebenfalls dort.
+- name: Ensure root .ssh directory exists
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Authorize SSH keys for root
+  ansible.builtin.lineinfile:
+    path: /root/.ssh/authorized_keys
+    line: "{{ item }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ (secrets.terraform.ssh_public_keys | default([])) + (secrets.docker_host_extra_ssh_keys | default([])) }}"
+  loop_control:
+    label: "{{ item.split(' ')[-1] }}"
