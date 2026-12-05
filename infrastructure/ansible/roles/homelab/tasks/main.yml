@@ -48,6 +48,25 @@
   register: compose_up
   changed_when: "'Container' in compose_up.stderr and ('Started' in compose_up.stderr or 'Created' in compose_up.stderr or 'Recreated' in compose_up.stderr)"
 
+# Ist eine App aus dem Repo entfernt, löscht git nur ihre docker-compose.yml -
+# .env und Daten bleiben im Ordner, die Container laufen weiter. Solche
+# Container werden hier entfernt (nur Container, Volumes/Daten bleiben).
+- name: Remove containers of stacks removed from the repository
+  ansible.builtin.shell: |
+    set -eu
+    {% raw %}docker ps -a --format '{{.ID}} {{.Label "com.docker.compose.project.working_dir"}}' |{% endraw %}
+    while read -r id dir; do
+      case "$dir" in /homelab/apps/*) ;; *) continue ;; esac
+      if [ ! -f "$dir/docker-compose.yml" ]; then
+        docker rm -f "$id" >/dev/null
+        echo "removed $id ($dir)"
+      fi
+    done
+  args:
+    executable: /bin/bash
+  register: orphan_cleanup
+  changed_when: orphan_cleanup.stdout | length > 0
+
 - name: Remove images no longer used by any container
   ansible.builtin.command: docker image prune -f
   when: homelab_pull_images | default(false) | bool

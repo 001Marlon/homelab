@@ -1,0 +1,28 @@
+# Arcane-Agent (ohne UI) für die Debian-VM. Der Manager (Weboberfläche) läuft
+# auf dem Raspberry Pi (homelab-pi-5, /homelab/apps/arcane), dort erscheint die
+# Debian-VM als Umgebung "homelab-debian". Der Agent baut die Verbindung selbst
+# per LAN zum Manager auf und öffnet keine Ports.
+services:
+  arcane-agent:
+    image: ghcr.io/getarcaneapp/agent:latest
+    container_name: arcane-agent
+    restart: unless-stopped
+    environment:
+      - ARCANE_AGENT=true
+      - ARCANE_AGENT_TRANSPORT=auto
+      # Enrollment-Token aus Arcane (Umgebung -> Connection & Agent), kommt
+      # aus homelab-secrets.yml (apps.arcane-agent). Wird beim ersten Start
+      # gegen einen eigenen Key getauscht, der in ./data liegt.
+      - ARCANE_AGENT_TOKEN=${ARCANE_AGENT_TOKEN}
+      # Direkt per LAN, arcane.marlonslk.de liegt hinter dem Passwort-Gate
+      - ARCANE_MANAGER_API_URL=http://192.168.178.104:8002
+      - TZ=Europe/Berlin
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "./arcane-agent", "health", "--timeout", "2s"]
+      interval: 30s
+      timeout: 3s
+      retries: 5
+      start_period: 15s

@@ -10,7 +10,7 @@ Diese Apps haben einen NetBird-Reverse-Proxy-Service mit eigener Domain und auto
 | --- | --- | --- | --- | --- |
 | Glance | marlonslk.de | 8000 | Nein (dient als öffentliche Startseite) | `/homelab/apps/glance` auf `homelab-pi-5`, nicht in diesem Repo |
 | MkDocs | docs.marlonslk.de | 8001 | Ja | `apps/mkdocs` |
-| Arcane | arcane.marlonslk.de | 8002 | Ja | `apps/arcane` |
+| Arcane | arcane.marlonslk.de | 8002 | Ja | `/homelab/apps/arcane` auf `homelab-pi-5`, nicht in diesem Repo |
 | Uptime Kuma | uptime.marlonslk.de | 8003 | Ja | `apps/uptime-kuma` |
 | Pelican Panel | pelican.marlonslk.de | 8005 | Nein (eigener Login, Wings braucht direkten API-Zugriff) | `apps/pelican` |
 | Paperless-ngx | paperless.marlonslk.de | 8006 | Ja | `apps/paperless` |
@@ -55,15 +55,16 @@ Bewusst nicht öffentlich, da Admin-Oberflächen bzw. Downloadclients ohne eigen
 | --- | --- | --- |
 | Netbird-Client | `apps/netbird` (Debian-Host) | VPN-Mesh-Beitritt des Docker-Hosts |
 | Beszel-Agent | `apps/beszel-agent` (Debian-Host) | RAM/CPU pro Container für Beszel, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
+| Arcane-Agent | `apps/arcane-agent` (Debian-Host) | Bindet die Debian-VM an den Arcane-Manager auf dem Pi an, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane) |
 | NetBird Server + Dashboard | VPS | Selbstgehostetes Management, `netbird.vps.marlonslk.de` |
 | NetBird Reverse Proxy + Traefik | VPS | TLS-Terminierung und Routing für die öffentlichen Domains oben |
 
 ## Weitere Hosts
 
-Nicht in diesem Repository und nicht Teil der Pipeline: Die Stacks liegen ebenfalls unter `/homelab/apps/<name>`, werden aber von Hand gepflegt (`docker compose up -d` im jeweiligen Ordner). Pi und VPS hängen per Arcane-Agent an der Arcane-Instanz auf dem Debian-Host und erscheinen dort als eigene Umgebung.
+Nicht in diesem Repository und nicht Teil der Pipeline: Die Stacks liegen ebenfalls unter `/homelab/apps/<name>`, werden aber von Hand gepflegt (`docker compose up -d` im jeweiligen Ordner). Der Arcane-Manager läuft auf dem Pi, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane).
 
 !!! warning
-    Ein Arcane-Agent gehört nie nach `apps/` in diesem Repository. Die Pipeline startet jede `docker-compose.yml` dort auf dem Debian-Host.
+    In `apps/` gehört nur, was auf dem Debian-Host laufen soll - die Pipeline startet dort jede `docker-compose.yml`. Der Arcane-Agent in `apps/arcane-agent` ist der für die Debian-VM selbst. Stacks für Pi oder VPS (auch deren Arcane-Agent) gehören nie hierher.
 
 ### Raspberry Pi (`homelab-pi-5`)
 
@@ -74,7 +75,7 @@ LAN `192.168.178.104`, NetBird-Peer `homelab-pi-5`.
 | `matchday` | 8200 | Aufstellungsplaner, öffentlich über `matchday.marlonslk.de` (siehe oben) |
 | `glance` | 8000 | Dashboard, öffentlich über `marlonslk.de`. API-Keys für die Widgets in `.env`, Widgets sprechen die Dienste über die LAN-IP des Debian-Hosts an |
 | `netbird` | - | NetBird-Client (`network_mode: host`), VPN-Mesh-Beitritt des Pi |
-| `arcane-agent` | - | Arcane-Agent, verbindet sich per LAN zum Manager (`http://192.168.178.202:8002`) |
+| `arcane` | 8002 | Arcane-Manager (Weboberfläche), öffentlich über `arcane.marlonslk.de`. Verwaltet den Pi direkt über den lokalen Docker-Socket, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane) |
 | `beszel` | 8009 | Beszel-Hub (Weboberfläche) und Beszel-Agent für den Pi selbst, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
 
 ### VPS
@@ -109,9 +110,22 @@ Alle Agents nutzen denselben dauerhaften Universal-Token und den öffentlichen S
 !!! note
     Damit der Pi Container-Speicherwerte liefert, braucht Raspberry Pi OS `cgroup_enable=memory cgroup_memory=1` in `/boot/firmware/cmdline.txt` (Neustart nötig). Ohne meldet der Agent „bad memory stats".
 
-### Arcane-Agent auf dem VPS
+### Verwaltung mit Arcane
 
-Der Manager ist öffentlich nur hinter dem Passwort-Gate erreichbar (`arcane.marlonslk.de` liefert dem Agent 401), und der VPS-Host selbst ist kein NetBird-Peer. Der Stack bringt deshalb einen eigenen NetBird-Client mit. Der Agent erreicht den Manager über die NetBird-IP des Debian-Hosts (`http://100.99.155.220:8002`).
+Der Manager läuft auf dem Pi (`/homelab/apps/arcane`, Daten in `./data`, `ARCANE_ENCRYPTION_KEY` in `.env`). Der Pi selbst ist die lokale Umgebung, Debian-VM und VPS hängen per Agent dran. Jeder Agent baut die Verbindung selbst zum Manager auf. `arcane.marlonslk.de` liegt hinter dem Passwort-Gate (liefert einem Agent 401), deshalb gehen alle Agents direkt auf Port 8002 des Pi.
+
+| Umgebung | Agent | Manager-Adresse des Agents |
+| --- | --- | --- |
+| `homelab-pi-5` | keiner, lokaler Docker-Socket des Managers | - |
+| `homelab-debian` | Container `apps/arcane-agent` (Pipeline), Token unter `apps.arcane-agent` in `homelab-secrets.yml` | `http://192.168.178.104:8002` (LAN) |
+| `vps` | Stack `arcane-agent` auf dem VPS mit eigenem NetBird-Client | `http://100.99.157.187:8002` (NetBird-IP des Pi) |
+
+!!! warning
+    Der Encryption-Key in `/homelab/apps/arcane/.env` auf dem Pi entschlüsselt die gespeicherten Zugangsdaten in `./data`. Beides zusammen sichern - ohne den Key ist die Datenbank wertlos.
+
+#### Arcane-Agent auf dem VPS
+
+Der VPS-Host selbst ist kein NetBird-Peer. Der Stack bringt deshalb einen eigenen NetBird-Client mit (Peer `vps-arcane-agent`) und erreicht darüber den Pi.
 
 | Container | Aufgabe |
 | --- | --- |
@@ -122,12 +136,12 @@ Der Manager ist öffentlich nur hinter dem Passwort-Gate erreichbar (`arcane.mar
 !!! note
     Der `pause`-Container ist Absicht: Hängt der Agent direkt am NetBird-Container, verliert er nach dessen Neustart dauerhaft das Netzwerk, bleibt aber *healthy*. Der Healthcheck des Agents prüft nur den Prozess, nicht die Verbindung - maßgeblich ist der Status *Online* in Arcane.
 
-### Agent neu anbinden
+#### Agent neu anbinden
 
-Beide Agents speichern ihren Schlüssel in `./data` (neben der `docker-compose.yml`). Geht der Ordner verloren:
+Jeder Agent speichert seinen Schlüssel in `./data` (neben der `docker-compose.yml`). Geht der Ordner verloren:
 
 1. In Arcane bei der Umgebung unter *Connection & Agent* einen neuen Enrollment-Token erzeugen.
-2. Token als `ARCANE_AGENT_TOKEN` in `.env` eintragen (Rechte `600`), dann `docker compose up -d`.
+2. VPS: Token als `ARCANE_AGENT_TOKEN` in `.env` eintragen (Rechte `600`), dann `docker compose up -d`. Debian-VM: Token unter `apps.arcane-agent` in `homelab-secrets.yml` eintragen und pushen, die Pipeline rendert die `.env` und startet den Agent neu.
 
 Auf dem VPS braucht der NetBird-Client nur dann einen neuen Setup-Key (`NB_SETUP_KEY` in `.env`), wenn auch `./netbird` verloren ist.
 

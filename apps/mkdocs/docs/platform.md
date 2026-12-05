@@ -31,7 +31,7 @@ flowchart TB
     Secrets -->|rendert tfvars & .env| Repo
     Apps -->|WireGuard Mesh| NBProxy
     PiApps -->|WireGuard Mesh| NBProxy
-    PiApps -.->|Arcane-Agent| Apps
+    Apps -.->|Arcane-Agent| PiApps
     Internet((Internet)) --> NBProxy
 ```
 
@@ -43,7 +43,7 @@ flowchart TB
 
 **Ansible** (`infrastructure/ansible`) konfiguriert den Debian-Host danach: installiert Docker, klont das Repository nach `/homelab`, rendert die Secrets jeder App und startet alle Docker-Compose-Stacks. Ein einzelner Playbook-Lauf reicht für den kompletten Zustand.
 
-**Raspberry Pi 5** (`homelab-pi-5`) ist ein zweiter Docker-Host im Heimnetz, außerhalb von Proxmox. Er ist nicht Teil von Terraform, Ansible oder der Pipeline: Seine Stacks (z. B. Matchday) werden von Hand gepflegt. Über NetBird hängt er im selben Mesh, öffentliche Apps erreicht der Reverse Proxy per `peer:`. Ein Arcane-Agent bindet ihn an die Arcane-Instanz auf dem Debian-Host an. Details unter [Weitere Hosts](services.md#weitere-hosts).
+**Raspberry Pi 5** (`homelab-pi-5`) ist ein zweiter Docker-Host im Heimnetz, außerhalb von Proxmox. Er ist nicht Teil von Terraform, Ansible oder der Pipeline: Seine Stacks (z. B. Matchday) werden von Hand gepflegt. Über NetBird hängt er im selben Mesh, öffentliche Apps erreicht der Reverse Proxy per `peer:`. Er trägt außerdem die Verwaltungs- und Monitoring-Oberflächen (Arcane, Beszel, Glance), damit sie auch bei Ausfall der Debian-VM erreichbar bleiben. Debian-VM und VPS hängen per Arcane-Agent am Manager auf dem Pi. Details unter [Weitere Hosts](services.md#weitere-hosts).
 
 **Docker Compose** startet jede Anwendung isoliert unter `/homelab/apps/<app>`. Jede App hat ihr eigenes Compose-File im Repository und ihre eigene, generierte `.env`-Datei.
 
