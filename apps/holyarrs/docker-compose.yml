@@ -10,7 +10,7 @@
 # /homelab/data/media
 # ├── movies                   (Stammordner Filme)
 # ├── tv                       (Stammordner Serien)
-# ├── music                    (Stammordner Musik)
+# ├── musik                    (Stammordner Musik)
 # └── downloads
 #     └── usenet
 #         ├── incomplete       (SABnzbd Temp-Ordner)

@@ -77,7 +77,7 @@ Terraform legt nur die VM an und reicht die beiden HDDs durch - Installation, Po
     !!! note
         Ist der Pool nach einer Neuinstallation von TrueNAS noch auf den Platten vorhanden, stattdessen *Storage → Import Pool* verwenden - sonst sind die Daten weg.
 
-3. **Dataset**: `tank` auswählen → *Add Dataset*, Name `media`, Preset **SMB**. Filme, Serien und Downloads liegen bewusst im selben Dataset, sonst funktionieren die Hardlinks/Atomic-Moves von HolyArrs nicht (siehe `apps/holyarrs/docker-compose.yml`). Struktur darin: `movies`, `tv`, `music`, `downloads/usenet/incomplete`, `downloads/usenet/holyarrs`.
+3. **Dataset**: `tank` auswählen → *Add Dataset*, Name `media`, Preset **SMB**. Filme, Serien und Downloads liegen bewusst im selben Dataset, sonst funktionieren die Hardlinks/Atomic-Moves von HolyArrs nicht (siehe `apps/holyarrs/docker-compose.yml`). Struktur darin: `movies`, `tv`, `musik`, `downloads/usenet/incomplete`, `downloads/usenet/holyarrs`.
 4. **Gruppe und Benutzer für UID/GID 3000** (entspricht `PUID`/`PGID` von HolyArrs, SABnzbd und Jellyfin):
       - *Credentials → Groups → Add*: Name `media`, GID `3000`
       - *Credentials → Users → Add*: z. B. `marlon`, UID `3000`, primäre Gruppe `media`, **SMB User** aktiv, Passwort setzen
