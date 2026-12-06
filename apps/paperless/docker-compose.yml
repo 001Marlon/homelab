@@ -39,6 +39,9 @@ services:
       PAPERLESS_REDIS: redis://broker:6379
       PAPERLESS_TIME_ZONE: Europe/Berlin
       PAPERLESS_OCR_LANGUAGE: deu
+      # Domain (über den NetBird-Proxy) plus LAN-IP für das Glance-Widget auf
+      # dem Pi, das die API über http://192.168.178.202:8006 abfragt
+      PAPERLESS_ALLOWED_HOSTS: paperless.marlonslk.de,192.168.178.202
     ports:
       - "8006:8000"
     volumes:
