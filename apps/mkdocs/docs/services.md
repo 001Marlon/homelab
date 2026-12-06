@@ -25,7 +25,7 @@ Diese Apps haben einen NetBird-Reverse-Proxy-Service mit eigener Domain und auto
     HolyArrs ist eine bewusste Ausnahme von der Regel, Download-Clients nur per VPN/LAN erreichbar zu machen (siehe [Sicherheit](security.md)). Das Zusatz-Passwort darf hier deshalb nicht abgeschaltet werden.
 
 !!! note
-    HolyArrs hat am 2026-12-05 Mediarium abgelöst und verwaltet die bestehende Bibliothek direkt (`/data/movies`, `/data/tv`, `/data/musik`). Es teilt sich mit SABnzbd und Jellyfin das `/data`-Volume (Hardlinks), Downloads laufen über die SABnzbd-Kategorie `holyarrs`. Details im Kopf von `apps/holyarrs/docker-compose.yml`. Mediarium-Config und -Reste auf dem Share wurden am 2026-12-05 gelöscht.
+    HolyArrs hat am 2026-12-05 Mediarium abgelöst und verwaltet die bestehende Bibliothek direkt (`/data/movies`, `/data/tv`, `/data/music`). Es teilt sich mit SABnzbd und Jellyfin das `/data`-Volume (Hardlinks), Downloads laufen über die SABnzbd-Kategorie `holyarrs`. Details im Kopf von `apps/holyarrs/docker-compose.yml`. Mediarium-Config und -Reste auf dem Share wurden am 2026-12-05 gelöscht.
 
 Verwaltet über `infrastructure/ansible/playbooks/sync-reverse-proxy.yml`, gesteuert durch die `services`-Liste in `homelab-secrets.yml`. Ohne Angabe zeigt ein Service auf den Debian-Host; Apps auf anderen Geräten (z. B. dem Raspberry Pi) wählen ihr Ziel per `peer:`.
 
