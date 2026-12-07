@@ -13,6 +13,16 @@
 !!! warning
     Den VMs ist zusammen mehr RAM zugeteilt, als physisch vorhanden ist: TrueNAS 8 GiB, Debian 12 GiB, bei 16 GB im Host (davon rund 14 GiB nutzbar). Im Betrieb bleibt deshalb oft nur gut 1 GiB frei.
 
+## Raspberry Pi (`homelab-pi-5`)
+
+| Komponente | Wert |
+| --- | --- |
+| Board | Raspberry Pi 5 Model B, 4 GB RAM |
+| System-Disk | SK hynix BC711 NVMe (256 GB) über NVMe-HAT, PCIe Gen 2 ×1 |
+| Boot | Von der NVMe, Bootloader-`BOOT_ORDER=0xf416` (NVMe → SD → USB), `PCIE_PROBE=1` |
+
+Seit Dezember 2026 läuft der Pi komplett von der NVMe (vorher SD-Karte). Gemessen mit fio: rund 450 MB/s sequenziell lesen und schreiben (Limit des Gen-2-Links), etwa 110.000 IOPS bei zufälligem 4k-Lesen und gut 100.000 IOPS bei zufälligem Schreiben. Die alte SD-Karte schaffte 92 MB/s lesen, 28 MB/s schreiben und unter 4.000 IOPS. `dtparam=pciex1_gen=3` in `config.txt` würde den Link verdoppeln, ist aber offiziell nicht unterstützt und bisher nicht gesetzt.
+
 ## Aufteilung
 
 Die NVMe trägt reaktionskritische Workloads: Datenbanken, Suchindizes, App-Konfiguration. Die HDDs sind für große, weniger latenzkritische Daten reserviert: Medien, Archive, Langzeit-Speicher.
