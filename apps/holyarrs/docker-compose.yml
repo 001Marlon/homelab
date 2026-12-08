@@ -38,8 +38,6 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
-    ports:
-      - "8110:6262"
     environment:
       PUID: 3000
       PGID: 3000
@@ -53,6 +51,8 @@ services:
       # Nur dann sieht HolyArrs echte Client-IPs (Logs, Sperren
       # nach Fehlversuchen) statt immer nur die Proxy-IP.
       HOLYARRS_TRUSTED_PROXIES: 100.64.0.0/10
+    ports:
+      - "8110:6262"
     volumes:
       - ./data:/config
       - /homelab/data/media:/data

@@ -27,14 +27,18 @@ services:
   broker:
     image: docker.io/library/redis:7
     container_name: paperless_broker
+    restart: unless-stopped
     volumes:
       - redisdata:/data
-    restart: unless-stopped
 
   webserver:
     image: ghcr.io/paperless-ngx/paperless-ngx:latest
     container_name: paperless_webserver
-    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      - broker
+    env_file:
+      - .env
     environment:
       PAPERLESS_REDIS: redis://broker:6379
       PAPERLESS_TIME_ZONE: Europe/Berlin
@@ -49,9 +53,6 @@ services:
       - ./media:/usr/src/paperless/media
       - ./export:/usr/src/paperless/export
       - ./consume:/usr/src/paperless/consume
-    depends_on:
-      - broker
-    restart: unless-stopped
 
 volumes:
   data:

@@ -10,14 +10,14 @@ services:
   sabnzbd:
     image: lscr.io/linuxserver/sabnzbd:latest
     container_name: sabnzbd
+    restart: unless-stopped
     environment:
       PUID: 3000
       PGID: 3000
       UMASK: "002"
       TZ: Europe/Berlin
+    ports:
+      - "8102:8080"
     volumes:
       - ./config:/config
       - /homelab/data/media:/data
-    ports:
-      - "8102:8080"
-    restart: unless-stopped

@@ -2,10 +2,10 @@ services:
   uptime-kuma:
     image: louislam/uptime-kuma:latest
     container_name: uptime-kuma
+    restart: unless-stopped
     environment:
-      - TZ=Europe/Berlin
+      TZ: Europe/Berlin
     ports:
       - "8003:3001"
     volumes:
       - /homelab/apps/uptime-kuma/data:/app/data
-    restart: unless-stopped
