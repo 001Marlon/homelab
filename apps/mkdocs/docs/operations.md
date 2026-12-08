@@ -64,11 +64,14 @@ Bestehende Services werden nur aktualisiert, wenn sie vom deklarierten Stand abw
 
 ### App auf einem anderen Gerät veröffentlichen
 
-Der Docker-Host (`docker_host_peer_id`/`docker_host_peer_ip`) heißt im Playbook implizit `homelab-debian` und ist das Standardziel. Weitere Geräte werden einmalig unter `netbird_reverse_proxy.peers` eingetragen (Peer-ID und NetBird-IP aus dem NetBird-Dashboard unter *Peers*), der Service verweist dann per Name darauf:
+Jedes Gerät, auf dem Apps laufen (Docker-Host `homelab-debian`, Raspberry Pi `homelab-pi-5`), steht einmalig unter `netbird_reverse_proxy.peers` (Peer-ID und NetBird-IP aus dem NetBird-Dashboard unter *Peers*). Jeder Service verweist per `peer: <name>` darauf:
 
 ```yaml
 netbird_reverse_proxy:
   peers:
+    homelab-debian:
+      id: "<Peer-ID>"
+      ip: "100.x.x.x"
     homelab-pi-5:
       id: "<Peer-ID>"
       ip: "100.x.x.x"
@@ -78,7 +81,7 @@ netbird_reverse_proxy:
       peer: homelab-pi-5
 ```
 
-Ein unbekannter Peer-Name bricht den Playbook-Lauf ab, bevor irgendein Service angelegt, geändert oder gelöscht wird. Mit `default_peer: <name>` lässt sich das Standardziel für Einträge ohne `peer:` ändern.
+Ein unbekannter Peer-Name bricht den Playbook-Lauf ab, bevor irgendein Service angelegt, geändert oder gelöscht wird.
 
 ### Einzelnen Service vom Passwortschutz ausnehmen
 

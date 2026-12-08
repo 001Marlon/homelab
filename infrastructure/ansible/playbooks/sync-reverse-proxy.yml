@@ -19,14 +19,10 @@
   vars:
     force_update: false
     np: "{{ secrets.netbird_reverse_proxy }}"
-    # Ziel-Geräte: "homelab-debian" kommt implizit aus docker_host_peer_id/_ip,
-    # weitere Geräte stehen unter np.peers. Ein Service wählt sein Gerät mit
-    # "peer: <name>", ohne Angabe gilt default_peer.
-    proxy_peers: >-
-      {{ {'homelab-debian': {'id': np.docker_host_peer_id, 'ip': np.docker_host_peer_ip}}
-         | combine(np.peers | default({})) }}
-    default_peer: "{{ np.default_peer | default('homelab-debian') }}"
-    target_peer: "{{ proxy_peers[item.peer | default(default_peer)] }}"
+    # Ziel-Geräte stehen alle unter np.peers, auch der Docker-Host. Jeder
+    # Service wählt sein Gerät ausdrücklich mit "peer: <name>".
+    proxy_peers: "{{ np.peers | default({}) }}"
+    target_peer: "{{ proxy_peers[item.peer] }}"
     # Wunschzustand eines Service-Eintrags als JSON-Body für die API
     service_mode: "{{ item.mode | default('http') }}"
     base_body:
@@ -88,11 +84,12 @@
     - name: Check that every service targets a known peer
       ansible.builtin.assert:
         that:
-          - (item.peer | default(default_peer)) in proxy_peers
-          - proxy_peers[item.peer | default(default_peer)].id | default('') | length > 0
-          - proxy_peers[item.peer | default(default_peer)].ip | default('') | length > 0
+          - item.peer is defined
+          - item.peer in proxy_peers
+          - proxy_peers[item.peer].id | default('') | length > 0
+          - proxy_peers[item.peer].ip | default('') | length > 0
         fail_msg: >-
-          {{ item.domain }}: Peer "{{ item.peer | default(default_peer) }}" fehlt unter
+          {{ item.domain }}: Peer "{{ item.peer | default('(nicht gesetzt)') }}" fehlt unter
           netbird_reverse_proxy.peers oder hat keine id/ip. Bekannt: {{ proxy_peers.keys() | list | join(', ') }}
         quiet: true
       loop: "{{ np.services }}"
