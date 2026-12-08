@@ -1,0 +1,33 @@
+---
+# Wake-on-LAN auf dem Proxmox-Host. Linux setzt "Wake-on" bei jedem Start auf
+# "d" zurück, deshalb ein kleiner systemd-Dienst statt eines einmaligen
+# ethtool-Aufrufs. Bewusst NICHT über /etc/network/interfaces: Die Pipeline läuft
+# auf dem Runner-LXC, der selbst auf diesem Host liegt. Ein Fehler in der
+# Netzwerkdatei würde den Deploy aussperren, der ihn reparieren soll.
+#
+# Voraussetzung im BIOS (ASRock B550M-ITX/ac): Advanced -> ACPI Configuration ->
+# "PCIE Devices Power On" = Enabled, "Deep Sleep" = Disabled. Ein BIOS-Update
+# setzt das teils zurück. Das lässt sich nicht per Ansible setzen.
+
+- name: Install ethtool
+  ansible.builtin.apt:
+    name: ethtool
+    state: present
+
+- name: Install Wake-on-LAN unit template
+  ansible.builtin.template:
+    src: wol@.service.j2
+    dest: /etc/systemd/system/wol@.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Flush handlers so the unit is known before enabling it
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable Wake-on-LAN on {{ proxmox_wol_interface }}
+  ansible.builtin.systemd:
+    name: "wol@{{ proxmox_wol_interface }}.service"
+    enabled: true
+    state: started

@@ -1,0 +1,4 @@
+---
+# Netzwerkkarte des Proxmox-Hosts, die per Magic Packet aufwecken soll
+# (die physische Karte unter vmbr0, nicht die Bridge selbst).
+proxmox_wol_interface: enp3s0
