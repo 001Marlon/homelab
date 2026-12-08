@@ -6,7 +6,7 @@ Alle Zugangsdaten - Terraform-Variablen, App-Secrets, NetBird-API-Token - liegen
 
 - existiert nur auf der Kontrollmaschine, nie auf einem Server
 - wird nie committed (`.gitignore`: `/homelab-secrets.yml`)
-- wird bei jedem Ansible-Lauf lokal von der Kontrollmaschine gelesen und daraus werden `.env`-Dateien bzw. `terraform.tfvars` gerendert
+- wird bei jedem Ansible-Lauf lokal von der Kontrollmaschine gelesen und daraus werden die `.env`-Dateien gerendert; Terraform liest seinen Block `terraform:` direkt aus der Datei
 
 Das Repository selbst enthält dadurch nirgends echte Zugangsdaten und könnte öffentlich auf GitHub liegen. `homelab-secrets.yml.example` dokumentiert die erwartete Struktur mit Platzhaltern.
 
@@ -53,4 +53,3 @@ Anfragen an eine öffentliche Domain laufen: Internet → Traefik (TLS-Terminier
 | `apps/*/.env` | Ja | Nein (`.gitignore`) |
 | `homelab-secrets.yml` | Ja | Nein (`.gitignore`) |
 | `homelab-secrets.yml.example` | Nein (nur Platzhalter) | Ja |
-| `infrastructure/proxmox/terraform/terraform.tfvars` | Ja | Nein (`.gitignore`) |

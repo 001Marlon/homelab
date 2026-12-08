@@ -44,17 +44,10 @@ pveum user token add terraform@pve github-actions-homelab-runner01 --privsep 0  
 
 Die ausgegebene `full-tokenid` und `value` als `proxmox_api_token: "<full-tokenid>=<value>"` in `homelab-secrets.yml` eintragen.
 
-Daraus die `terraform.tfvars` rendern:
+Terraform initialisieren (die Werte liest Terraform direkt aus `homelab-secrets.yml`, eine `terraform.tfvars` braucht es nicht):
 
 ```bash
-cd infrastructure/ansible
-ansible-playbook playbooks/render-terraform-vars.yml
-```
-
-Terraform initialisieren:
-
-```bash
-cd ../proxmox/terraform
+cd infrastructure/proxmox/terraform
 terraform init
 ```
 
@@ -237,8 +230,6 @@ Proxmox installieren
 Repository klonen
         ↓
 homelab-secrets.yml aus der Vorlage befüllen
-        ↓
-Terraform-Variablen rendern (render-terraform-vars.yml)
         ↓
 Terraform erstellt die Infrastruktur
         ↓

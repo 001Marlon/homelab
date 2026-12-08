@@ -1,69 +1,17 @@
-# ---General---
+# Alle Einstellungen kommen direkt aus dem Block "terraform:" in
+# homelab-secrets.yml (Repo-Root, gitignored), genau wie beim Bootstrap.
+# Eine terraform.tfvars gibt es nicht mehr. Fehlt ein Schlüssel, bricht
+# terraform plan mit "Unsupported attribute" ab.
 
-variable "ssh_public_keys" {
-  type        = list(string)
-  sensitive   = true
+variable "secrets_file" {
+  type    = string
+  default = "../../../homelab-secrets.yml"
 }
 
-variable "proxmox_node_name" {
-  type = string
-}
+locals {
+  tf = yamldecode(file(var.secrets_file)).terraform
 
-variable "default_gateway" {
-  type = string
-}
-
-variable "default_dns_server" {
-  type = string
-}
-
-# --- Proxmox ---
-
-variable "proxmox_endpoint" {
-  type = string
-}
-
-variable "proxmox_api_token" {
-  type      = string
-  sensitive = true
-}
-
-# --- TrueNAS Scale VM ---
-
-variable "truenas_vm_id" {
-  type = number
-}
-
-variable "truenas_vm_name" {
-  type = string
-}
-
-variable "truenas_vm_ip" {
-  type = string
-}
-
-variable "truenas_iso_url" {
-  type = string
-}
-
-variable "truenas_hdd_ids" {
-  type = list(string)
-}
-
-# --- Debian VM ---
-
-variable "debian_vm_id" {
-  type = number
-}
-
-variable "debian_vm_name" {
-  type = string
-}
-
-variable "debian_vm_ip" {
-  type = string
-}
-
-variable "debian_cloud_image_url" {
-  type = string
+  # War vorher eine Variable mit sensitive = true: bleibt aus dem Plan-Output
+  # (und damit aus der Job-Zusammenfassung) heraus.
+  ssh_public_keys = sensitive(local.tf.ssh_public_keys)
 }

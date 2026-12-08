@@ -28,7 +28,7 @@ flowchart TB
 
     Repo -->|Terraform| Proxmox
     Repo -->|Ansible| Debian
-    Secrets -->|rendert tfvars & .env| Repo
+    Secrets -->|Terraform-Werte & .env| Repo
     Apps -->|WireGuard Mesh| NBProxy
     PiApps -->|WireGuard Mesh| NBProxy
     Apps -.->|Arcane-Agent| PiApps
@@ -39,7 +39,7 @@ flowchart TB
 
 **Proxmox** ist der physische Host zu Hause und trägt zwei VMs: TrueNAS (Storage) und Debian (Docker-Host für alle Anwendungen aus diesem Repository).
 
-**Terraform** (`infrastructure/proxmox/terraform`) erstellt beide VMs deklarativ - VM-IDs, IP-Adressen, Festplatten-Zuordnung. Läuft von der Kontrollmaschine aus, bevor der Debian-Host überhaupt existiert.
+**Terraform** (`infrastructure/proxmox/terraform`) erstellt beide VMs deklarativ - VM-IDs, IP-Adressen, Festplatten-Zuordnung. Die Werte liest Terraform direkt aus dem Block `terraform:` in `homelab-secrets.yml`. Läuft von der Kontrollmaschine aus, bevor der Debian-Host überhaupt existiert.
 
 **Ansible** (`infrastructure/ansible`) konfiguriert den Debian-Host danach: installiert Docker, klont das Repository nach `/homelab`, rendert die Secrets jeder App und startet alle Docker-Compose-Stacks. Ein einzelner Playbook-Lauf reicht für den kompletten Zustand.
 
@@ -60,7 +60,7 @@ homelab/
 │   ├── proxmox/terraform/   VM-Provisionierung
 │   └── ansible/
 │       ├── roles/           common, docker, homelab
-│       └── playbooks/       docker-host.yml, render-terraform-vars.yml,
+│       └── playbooks/       docker-host.yml, github-runner.yml,
 │                             sync-reverse-proxy.yml
 └── homelab-secrets.yml.example
 ```
@@ -70,7 +70,7 @@ homelab/
 | Playbook | Zweck |
 | --- | --- |
 | `docker-host.yml` | Debian-Host konfigurieren, Secrets rendern, alle Apps starten |
-| `render-terraform-vars.yml` | `terraform.tfvars` aus `homelab-secrets.yml` erzeugen |
+| `github-runner.yml` | GitHub-Actions-Runner einrichten (Bootstrap, nur von Hand) |
 | `sync-reverse-proxy.yml` | Öffentliche NetBird-Services anlegen, aktualisieren, entfernen |
 
 Alle drei sind idempotent: ein erneuter Lauf bringt den Zustand auf das, was in `homelab-secrets.yml` und dem Repository deklariert ist - unabhängig vom vorherigen Zustand.

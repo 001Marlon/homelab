@@ -98,9 +98,7 @@ Danach `sync-reverse-proxy.yml` erneut ausführen - der Service bleibt bestehen,
 Normalfall: pushen, Plan im Lauf **Deploy** ansehen, dann **Terraform apply** per Klick starten (siehe [Pipeline](pipeline.md)). Von Hand:
 
 ```bash
-cd infrastructure/ansible
-ansible-playbook playbooks/render-terraform-vars.yml
-cd ../proxmox/terraform
+cd infrastructure/proxmox/terraform   # liest ../../../homelab-secrets.yml
 terraform plan
 terraform apply
 ```

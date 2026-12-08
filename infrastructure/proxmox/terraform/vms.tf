@@ -1,9 +1,9 @@
 # ---------- TrueNAS - Used for ZFS and NFS Shares and Raid Pool for HDDs ----------
 
 resource "proxmox_virtual_environment_vm" "truenas" {
-  name      = var.truenas_vm_name
-  node_name = var.proxmox_node_name
-  vm_id     = var.truenas_vm_id
+  name      = local.tf.truenas_vm_name
+  node_name = local.tf.proxmox_node_name
+  vm_id     = local.tf.truenas_vm_id
   description = "TrueNAS SCALE - Managed by Terraform"
 
   cdrom {
@@ -28,13 +28,13 @@ resource "proxmox_virtual_environment_vm" "truenas" {
 
   disk {
     datastore_id    = ""
-    path_in_datastore = var.truenas_hdd_ids[0]
+    path_in_datastore = local.tf.truenas_hdd_ids[0]
     interface       = "scsi1"
   }
 
   disk {
     datastore_id    = ""
-    path_in_datastore = var.truenas_hdd_ids[1]
+    path_in_datastore = local.tf.truenas_hdd_ids[1]
     interface       = "scsi2"
   }
 
@@ -61,9 +61,9 @@ resource "proxmox_virtual_environment_vm" "truenas" {
 # ---------- Debian - Mainly used for docker to run applications ----------
 
 resource "proxmox_virtual_environment_vm" "debian" {
-  name      = var.debian_vm_name
-  node_name = var.proxmox_node_name
-  vm_id = var.debian_vm_id
+  name      = local.tf.debian_vm_name
+  node_name = local.tf.proxmox_node_name
+  vm_id = local.tf.debian_vm_id
   description = "Debian - Managed by Terraform"
 
   on_boot         = true
@@ -106,18 +106,18 @@ resource "proxmox_virtual_environment_vm" "debian" {
   initialization {
     ip_config {
       ipv4 {
-        address = var.debian_vm_ip
-        gateway = var.default_gateway
+        address = local.tf.debian_vm_ip
+        gateway = local.tf.default_gateway
       }
     }
 
     dns {
-      servers = [var.default_dns_server]
+      servers = [local.tf.default_dns_server]
     }
 
     user_account {
       username = "root"
-      keys     = var.ssh_public_keys
+      keys     = local.ssh_public_keys
     }
   }
 }
