@@ -11,13 +11,13 @@ services:
     image: jellyfin/jellyfin:latest
     container_name: jellyfin
     user: "3000:3000"
+    restart: unless-stopped
+    # Für Hardware-Transcoding ggf. devices: - /dev/dri/renderD128:/dev/dri/renderD128
     environment:
       TZ: Europe/Berlin
+    ports:
+      - "8100:8096"
     volumes:
       - ./config:/config
       - ./cache:/cache
       - /homelab/data/media:/data:ro
-    ports:
-      - "8100:8096"
-    restart: unless-stopped
-    # Für Hardware-Transcoding ggf. devices: - /dev/dri/renderD128:/dev/dri/renderD128

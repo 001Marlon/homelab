@@ -43,6 +43,16 @@ Nach dem Update: Login/UI prüfen, Logs auf Fehler kontrollieren.
 3. `ansible-playbook playbooks/docker-host.yml` ausführen - klont die neue App, rendert die `.env`, startet den Stack.
 4. Optional, falls die App öffentlich erreichbar sein soll: siehe unten.
 
+### Schema für Compose-Dateien
+
+Alle `docker-compose.yml` sind gleich aufgebaut, damit sie sich leicht lesen und vergleichen lassen.
+
+- **Reihenfolge je Service:** `image` (bzw. `build`), `container_name`, `hostname`, `user`, `restart`, `network_mode`, `security_opt`, `cap_add`, `devices`, `extra_hosts`, `stdin_open`, `tty`, `depends_on`, `env_file`, `environment`, `ports`, `volumes`, `shm_size`, `healthcheck`.
+- **Reihenfolge oben:** optional ein Kommentarblock, dann `name`, `services`, `volumes`.
+- **`restart`:** immer `unless-stopped`, damit alle Container nach einem Neustart der VM wieder starten.
+- **Stil:** 2 Leerzeichen Einrückung, `environment` als Map (`KEY: wert`), `env_file` als Liste, Ports in doppelten Anführungszeichen (`"8003:3001"`), eine Leerzeile zwischen Services.
+- Kommentare bleiben bei der Zeile, zu der sie gehören.
+
 ## Neuen Reverse-Proxy-Eintrag anlegen
 
 Nur für Apps ohne sensible Admin-/Download-Oberfläche - siehe [Sicherheit](security.md).
