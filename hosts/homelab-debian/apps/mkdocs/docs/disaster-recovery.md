@@ -143,7 +143,8 @@ Ein einzelner Lauf erledigt alles:
       - den lokalen Mountpoint per `chattr +i` schreibgeschützt machen, damit ohne Share nichts auf die lokale Platte geschrieben wird
       - Docker per systemd-Drop-in (`/etc/systemd/system/docker.service.d/wait-for-nfs.conf`, `RequiresMountsFor=`) erst starten, wenn die Shares wirklich gemountet sind - sonst binden die Container nach einem Reboot den leeren lokalen Ordner statt des Shares ein. Ist TrueNAS nicht erreichbar, startet Docker bewusst gar nicht
 4. `homelab`-Rolle:
-      - Repository nach `/homelab` klonen
+      - Repository nach `/opt/homelab` klonen
+      - die Dateien der Apps dieses Hosts (`hosts/homelab-debian/apps/<app>`) nach `/homelab/apps/<app>` kopieren
       - `homelab-secrets.yml` von der Kontrollmaschine laden
       - für jede App eine `.env` rendern und nach `/homelab/apps/<app>/.env` übertragen
       - jede gefundene `docker-compose.yml` mit `docker compose up -d` starten
@@ -156,13 +157,13 @@ Auf dem Docker-Host prüfen, ob das Repository korrekt angekommen ist und Docker
 
 ```bash
 ssh root@192.168.178.202
-ls -la /homelab
+ls -la /opt/homelab /homelab/apps
 docker --version
 docker compose version
 systemctl status docker
 ```
 
-`/homelab` sollte dieselbe Grundstruktur wie das lokale Repository haben, der Docker-Service sollte aktiv sein. Danach den Container-Status prüfen:
+`/opt/homelab` sollte dieselbe Grundstruktur wie das lokale Repository haben und `/homelab/apps` einen Ordner je App, der Docker-Service sollte aktiv sein. Danach den Container-Status prüfen:
 
 ```bash
 docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'

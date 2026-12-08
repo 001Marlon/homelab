@@ -22,7 +22,7 @@ cd infrastructure/ansible
 ansible-playbook playbooks/docker-host.yml
 ```
 
-Das klont/aktualisiert `/homelab` auf dem Host, rendert alle `.env`-Dateien aus `homelab-secrets.yml` neu und führt für jede gefundene `docker-compose.yml` ein `docker compose up -d` aus. Bereits laufende, unveränderte Stacks werden dabei nicht neu gestartet.
+Das klont/aktualisiert das Repository nach `/opt/homelab`, kopiert die Dateien der Apps dieses Hosts (`hosts/<host>/apps/<app>`) nach `/homelab/apps/<app>`, rendert alle `.env`-Dateien aus `homelab-secrets.yml` neu und führt für jede dieser Apps ein `docker compose up -d` aus. Daten und `.env` im Ordner der App bleiben dabei unangetastet. Bereits laufende, unveränderte Stacks werden dabei nicht neu gestartet.
 
 Einzelne App manuell aktualisieren:
 
@@ -38,9 +38,9 @@ Nach dem Update: Login/UI prüfen, Logs auf Fehler kontrollieren.
 
 ## Neue App hinzufügen
 
-1. `apps/<name>/docker-compose.yml` anlegen. Feste, nicht-geheime Werte (Zeitzone, Ports, Pfade) direkt ins Compose-File schreiben. Nur echte Secrets als `${VARIABLE}` referenzieren.
+1. `hosts/<host>/apps/<name>/docker-compose.yml` anlegen (`<host>` ist der Hostname im Ansible-Inventory, z. B. `homelab-debian`). Feste, nicht-geheime Werte (Zeitzone, Ports, Pfade) direkt ins Compose-File schreiben. Nur echte Secrets als `${VARIABLE}` referenzieren.
 2. Falls die App Secrets braucht: Block in `homelab-secrets.yml` unter `apps.<name>` ergänzen (Key muss dem Ordnernamen entsprechen), passende Platzhalter in `homelab-secrets.yml.example` nachziehen.
-3. `ansible-playbook playbooks/docker-host.yml` ausführen - klont die neue App, rendert die `.env`, startet den Stack.
+3. `ansible-playbook playbooks/docker-host.yml` ausführen - kopiert die neue App, rendert die `.env`, startet den Stack.
 4. Optional, falls die App öffentlich erreichbar sein soll: siehe unten.
 
 ### Schema für Compose-Dateien
@@ -52,6 +52,16 @@ Alle `docker-compose.yml` sind gleich aufgebaut, damit sie sich leicht lesen und
 - **`restart`:** immer `unless-stopped`, damit alle Container nach einem Neustart der VM wieder starten.
 - **Stil:** 2 Leerzeichen Einrückung, `environment` als Map (`KEY: wert`), `env_file` als Liste, Ports in doppelten Anführungszeichen (`"8003:3001"`), eine Leerzeile zwischen Services.
 - Kommentare bleiben bei der Zeile, zu der sie gehören.
+
+### Neuen Host hinzufügen
+
+Jeder Docker-Host hat einen Ordner unter `hosts/`. Der Ordnername ist der Hostname im Ansible-Inventory (`infrastructure/ansible/inventory/hosts.yml`), die Rolle `homelab` findet ihre Apps darüber selbst.
+
+1. Host ins Inventory eintragen, z. B. `homelab-pi-5`.
+2. Apps unter `hosts/homelab-pi-5/apps/<name>/docker-compose.yml` ablegen, im Schema von oben.
+3. Ein Playbook für den Host anlegen, das die Rolle `homelab` einbindet (`docker-host.yml` gilt nur für `homelab-debian`).
+4. Secrets: Alle Hosts lesen bisher denselben Block `apps.<name>`. Soll dieselbe App auf zwei Hosts unterschiedliche Werte bekommen (z. B. `netbird`), muss `homelab_app_secrets` für den Host überschrieben werden.
+5. Vor dem ersten Lauf mit `ansible-playbook --check --diff` prüfen. Die Rolle entfernt Container von Apps, die im Host-Ordner nicht (mehr) stehen, und bricht ab, wenn der Ordner leer ist.
 
 ## Neuen Reverse-Proxy-Eintrag anlegen
 

@@ -1,0 +1,14 @@
+---
+homelab_repo_url: https://github.com/001Marlon/homelab.git
+homelab_repo_version: main
+
+# Clone des Repositories. Getrennt vom Laufzeitordner, damit ein Update nie die
+# Compose-Dateien oder Daten der laufenden Apps anfasst.
+homelab_repo_dir: /opt/homelab
+
+# Laufzeitordner der Apps auf dem Host: <homelab_apps_dir>/<app> mit
+# Compose-Datei, .env und den Daten (./data, ./config, ...).
+homelab_apps_dir: /homelab/apps
+
+# Secrets der Apps dieses Hosts (Block apps.<app> in homelab-secrets.yml).
+homelab_app_secrets: "{{ secrets.apps | default({}) }}"

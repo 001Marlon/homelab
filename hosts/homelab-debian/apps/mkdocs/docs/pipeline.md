@@ -13,7 +13,7 @@ Push auf main (homelab)         Push auf main (private-homelab-secrets)
                                             ▼
                      "Deploy" auf homelab-runner01 (im Heimnetz)
                        1. Ansible docker-host.yml
-                          /homelab aktualisieren, .env rendern,
+                          Apps aktualisieren, .env rendern,
                           neue Images ziehen, docker compose up -d
                        2. Ansible sync-reverse-proxy.yml
                        3. terraform plan → Ergebnis in der Job-Zusammenfassung

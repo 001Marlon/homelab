@@ -1,6 +1,6 @@
 # Services
 
-Alle Anwendungen laufen als Docker-Compose-Stack unter `/homelab/apps/<name>` auf dem Debian-Host. Quelle: die jeweilige `docker-compose.yml` im Repository. Raspberry Pi und VPS werden von Hand gepflegt, siehe [Weitere Hosts](#weitere-hosts).
+Alle Anwendungen laufen als Docker-Compose-Stack unter `/homelab/apps/<name>` auf dem Debian-Host. Quelle: die jeweilige `docker-compose.yml` unter `hosts/homelab-debian/apps/<name>` im Repository. Raspberry Pi und VPS werden von Hand gepflegt, siehe [Weitere Hosts](#weitere-hosts).
 
 ## Öffentlich erreichbar
 
@@ -9,15 +9,15 @@ Diese Apps haben einen NetBird-Reverse-Proxy-Service mit eigener Domain und auto
 | App | Domain | Host-Port | Zusatz-Passwort | Ordner |
 | --- | --- | --- | --- | --- |
 | Glance | marlonslk.de | 8000 | Nein (dient als öffentliche Startseite) | `/homelab/apps/glance` auf `homelab-pi-5`, nicht in diesem Repo |
-| MkDocs | docs.marlonslk.de | 8001 | Ja | `apps/mkdocs` |
+| MkDocs | docs.marlonslk.de | 8001 | Ja | `hosts/homelab-debian/apps/mkdocs` |
 | Arcane | arcane.marlonslk.de | 8002 | Ja | `/homelab/apps/arcane` auf `homelab-pi-5`, nicht in diesem Repo |
-| Uptime Kuma | uptime.marlonslk.de | 8003 | Ja | `apps/uptime-kuma` |
-| Pelican Panel | pelican.marlonslk.de | 8005 | Nein (eigener Login, Wings braucht direkten API-Zugriff) | `apps/pelican` |
-| Paperless-ngx | paperless.marlonslk.de | 8006 | Ja | `apps/paperless` |
-| Immich | immich.marlonslk.de | 8007 | Ja | `apps/immich` |
+| Uptime Kuma | uptime.marlonslk.de | 8003 | Ja | `hosts/homelab-debian/apps/uptime-kuma` |
+| Pelican Panel | pelican.marlonslk.de | 8005 | Nein (eigener Login, Wings braucht direkten API-Zugriff) | `hosts/homelab-debian/apps/pelican` |
+| Paperless-ngx | paperless.marlonslk.de | 8006 | Ja | `hosts/homelab-debian/apps/paperless` |
+| Immich | immich.marlonslk.de | 8007 | Ja | `hosts/homelab-debian/apps/immich` |
 | Beszel | beszel.marlonslk.de | 8009 | Nein (eigener Login, Agents verbinden sich per WebSocket zum Hub) | `/homelab/apps/beszel` auf `homelab-pi-5`, nicht in diesem Repo |
-| Jellyfin | jellyfin.marlonslk.de | 8100 | Nein (eigener Login, Zusatz-Passwort stört die Jellyfin-Apps) | `apps/jellyfin` |
-| HolyArrs | arr.marlonslk.de | 8110 | Ja | `apps/holyarrs` |
+| Jellyfin | jellyfin.marlonslk.de | 8100 | Nein (eigener Login, Zusatz-Passwort stört die Jellyfin-Apps) | `hosts/homelab-debian/apps/jellyfin` |
+| HolyArrs | arr.marlonslk.de | 8110 | Ja | `hosts/homelab-debian/apps/holyarrs` |
 | Matchday | matchday.marlonslk.de | 8200 | Nein (Team-Zugriff ohne Hürde) | `/homelab/apps/matchday` auf `homelab-pi-5`, nicht in diesem Repo |
 | Home Assistant | home.marlonslk.de | 8123 | Ja (Companion-App deshalb nur per VPN/LAN) | `/homelab/apps/homeassistant` auf `homelab-pi-5`, nicht in diesem Repo |
 
@@ -47,25 +47,25 @@ Bewusst nicht öffentlich, da Admin-Oberflächen bzw. Downloadclients ohne eigen
 
 | App | Host-Port | Ordner |
 | --- | --- | --- |
-| SABnzbd | 8102 | `apps/sabnzbd` |
+| SABnzbd | 8102 | `hosts/homelab-debian/apps/sabnzbd` |
 | Hermes Agent (Dashboard) | 9119 (nur NetBird-IP `100.99.157.187`) | `/homelab/apps/hermes` auf `homelab-pi-5`, siehe [Hermes Agent](#hermes-agent) |
 
 ## Infrastruktur
 
 | Komponente | Ort | Zweck |
 | --- | --- | --- |
-| Netbird-Client | `apps/netbird` (Debian-Host) | VPN-Mesh-Beitritt des Docker-Hosts |
-| Beszel-Agent | `apps/beszel-agent` (Debian-Host) | RAM/CPU pro Container für Beszel, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
-| Arcane-Agent | `apps/arcane-agent` (Debian-Host) | Bindet die Debian-VM an den Arcane-Manager auf dem Pi an, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane) |
+| Netbird-Client | `hosts/homelab-debian/apps/netbird` (Debian-Host) | VPN-Mesh-Beitritt des Docker-Hosts |
+| Beszel-Agent | `hosts/homelab-debian/apps/beszel-agent` (Debian-Host) | RAM/CPU pro Container für Beszel, siehe [Monitoring mit Beszel](#monitoring-mit-beszel) |
+| Arcane-Agent | `hosts/homelab-debian/apps/arcane-agent` (Debian-Host) | Bindet die Debian-VM an den Arcane-Manager auf dem Pi an, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane) |
 | NetBird Server + Dashboard | VPS | Selbstgehostetes Management, `netbird.vps.marlonslk.de` |
 | NetBird Reverse Proxy + Traefik | VPS | TLS-Terminierung und Routing für die öffentlichen Domains oben |
 
 ## Weitere Hosts
 
-Nicht in diesem Repository und nicht Teil der Pipeline: Die Stacks liegen ebenfalls unter `/homelab/apps/<name>`, werden aber von Hand gepflegt (`docker compose up -d` im jeweiligen Ordner). Der Arcane-Manager läuft auf dem Pi, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane).
+Noch nicht in diesem Repository und nicht Teil der Pipeline: Die Stacks liegen ebenfalls unter `/homelab/apps/<name>`, werden aber von Hand gepflegt (`docker compose up -d` im jeweiligen Ordner). Der Arcane-Manager läuft auf dem Pi, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane).
 
 !!! warning
-    In `apps/` gehört nur, was auf dem Debian-Host laufen soll - die Pipeline startet dort jede `docker-compose.yml`. Der Arcane-Agent in `apps/arcane-agent` ist der für die Debian-VM selbst. Stacks für Pi oder VPS (auch deren Arcane-Agent) gehören nie hierher.
+    Jeder Host hat seinen eigenen Ordner unter `hosts/` (Name wie im Ansible-Inventory). Die Pipeline startet für `homelab-debian` nur, was in `hosts/homelab-debian/apps/` liegt. Der Arcane-Agent in `hosts/homelab-debian/apps/arcane-agent` ist der für die Debian-VM selbst. Stacks für Pi oder VPS gehören in den Ordner ihres Hosts, nie in den der Debian-VM.
 
 ### Raspberry Pi (`homelab-pi-5`)
 
@@ -124,7 +124,7 @@ Der Hub läuft auf dem Pi und ist unter `beszel.marlonslk.de` ohne Zusatz-Passwo
 | `homelab-pi-5` | Container im Stack `beszel` | `http://localhost:8009` |
 | `homelab-pve01` | systemd-Dienst auf dem Proxmox-Host | `http://192.168.178.104:8009` (LAN) |
 | `vps` | systemd-Dienst auf dem VPS | `https://beszel.marlonslk.de` |
-| Debian-VM | Container `apps/beszel-agent` (Pipeline) | `http://192.168.178.104:8009` (LAN) |
+| Debian-VM | Container `hosts/homelab-debian/apps/beszel-agent` (Pipeline) | `http://192.168.178.104:8009` (LAN) |
 
 Alle Agents nutzen denselben dauerhaften Universal-Token und den öffentlichen Schlüssel des Hubs (beides in `/homelab/apps/beszel/.env` auf dem Pi, für die Debian-VM zusätzlich unter `apps.beszel-agent` in `homelab-secrets.yml`). Ein neuer Agent mit diesem Token meldet sich beim ersten Start selbst als neues System an.
 
@@ -140,7 +140,7 @@ Der Manager läuft auf dem Pi (`/homelab/apps/arcane`, Daten in `./data`, `ARCAN
 | Umgebung | Agent | Manager-Adresse des Agents |
 | --- | --- | --- |
 | `homelab-pi-5` | keiner, lokaler Docker-Socket des Managers | - |
-| `homelab-debian` | Container `apps/arcane-agent` (Pipeline), Token unter `apps.arcane-agent` in `homelab-secrets.yml` | `http://192.168.178.104:8002` (LAN) |
+| `homelab-debian` | Container `hosts/homelab-debian/apps/arcane-agent` (Pipeline), Token unter `apps.arcane-agent` in `homelab-secrets.yml` | `http://192.168.178.104:8002` (LAN) |
 | `vps` | Stack `arcane-agent` auf dem VPS mit eigenem NetBird-Client | `http://100.99.157.187:8002` (NetBird-IP des Pi) |
 
 !!! warning

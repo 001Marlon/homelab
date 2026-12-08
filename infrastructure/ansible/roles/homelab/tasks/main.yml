@@ -1,29 +1,76 @@
 ---
-- name: Clone Homelab repository
+# Bringt die Apps eines Hosts auf den Stand des Repositories. Die Apps stehen
+# unter hosts/<inventory_hostname>/apps/<app>/ (Name wie im Ansible-Inventory).
+#
+#   1. Repository nach homelab_repo_dir klonen/aktualisieren
+#   2. Dateien jeder App nach homelab_apps_dir/<app>/ kopieren; Daten und .env
+#      dort bleiben unangetastet
+#   3. .env aus den Secrets rendern
+#   4. Stacks starten, Container entfernter Apps aufräumen
+#
+# Tags: "sync" = Schritte 1-3, "compose" = Schritte 1-4 (alles, was Container
+# betrifft).
+
+- name: Clone or update the homelab repository
   ansible.builtin.git:
-    repo: https://github.com/001Marlon/homelab.git
-    dest: /homelab
-    version: main
+    repo: "{{ homelab_repo_url }}"
+    dest: "{{ homelab_repo_dir }}"
+    version: "{{ homelab_repo_version }}"
     update: true
     force: true
+  tags: [sync, compose]
 
-- name: Deploy .env files for all apps
+- name: Find the app stacks of this host in the repository
+  ansible.builtin.find:
+    paths: "{{ homelab_repo_dir }}/hosts/{{ inventory_hostname }}/apps"
+    patterns: docker-compose.yml
+    recurse: true
+    depth: 2
+  register: repo_compose_files
+  tags: [sync, compose]
+
+- name: Remember the app names of this host
+  ansible.builtin.set_fact:
+    homelab_apps: "{{ repo_compose_files.files | map(attribute='path') | map('dirname') | map('basename') | sort | list }}"
+  tags: [sync, compose]
+
+# Schützt das Aufräumen weiter unten: Ohne diese Prüfung würde ein falscher
+# Pfad oder ein leerer Ordner bedeuten, dass jede App als "entfernt" gilt.
+- name: Refuse to continue without apps for this host
+  ansible.builtin.assert:
+    that: homelab_apps | length > 0
+    fail_msg: "Keine Apps unter hosts/{{ inventory_hostname }}/apps im Repository gefunden"
+    quiet: true
+  tags: [sync, compose]
+
+- name: Create the app directories
+  ansible.builtin.file:
+    path: "{{ homelab_apps_dir }}/{{ item }}"
+    state: directory
+  loop: "{{ homelab_apps }}"
+  tags: [sync, compose]
+
+# Nur kopieren, nie löschen: Daten, .env und lokale Ordner der Apps bleiben.
+- name: Copy the app files from the repository
+  ansible.builtin.copy:
+    src: "{{ homelab_repo_dir }}/hosts/{{ inventory_hostname }}/apps/{{ item }}/"
+    dest: "{{ homelab_apps_dir }}/{{ item }}/"
+    remote_src: true
+    mode: preserve
+  loop: "{{ homelab_apps }}"
+  tags: [sync, compose]
+
+- name: Deploy .env files for the apps of this host
   ansible.builtin.template:
     src: env.j2
-    dest: "/homelab/apps/{{ item.key }}/.env"
+    dest: "{{ homelab_apps_dir }}/{{ item.key }}/.env"
     mode: "0600"
-  loop: "{{ secrets.apps | dict2items }}"
+  loop: "{{ homelab_app_secrets | dict2items | selectattr('key', 'in', homelab_apps) | list }}"
   loop_control:
     label: "{{ item.key }}"
   vars:
     app_vars: "{{ item.value }}"
-
-- name: Find docker-compose.yml files for all apps
-  ansible.builtin.find:
-    paths: /homelab/apps
-    patterns: "docker-compose.yml"
-    recurse: true
-  register: compose_files
+  tags: [sync, compose]
 
 # Neue Images mit -e homelab_pull_images=true (macht die Pipeline bei jedem
 # Deploy). Ohne den Schalter startet nur neu, was sich an Compose-Dateien oder
@@ -31,44 +78,46 @@
 - name: Pull newer images for all docker compose stacks
   ansible.builtin.command:
     cmd: docker compose pull --quiet --ignore-buildable
-    chdir: "{{ item.path | dirname }}"
-  loop: "{{ compose_files.files }}"
-  loop_control:
-    label: "{{ item.path | dirname }}"
+    chdir: "{{ homelab_apps_dir }}/{{ item }}"
+  loop: "{{ homelab_apps }}"
   when: homelab_pull_images | default(false) | bool
   changed_when: false
+  tags: [compose]
 
 - name: Start all docker compose stacks
   ansible.builtin.command:
     cmd: docker compose up -d
-    chdir: "{{ item.path | dirname }}"
-  loop: "{{ compose_files.files }}"
-  loop_control:
-    label: "{{ item.path | dirname }}"
+    chdir: "{{ homelab_apps_dir }}/{{ item }}"
+  loop: "{{ homelab_apps }}"
   register: compose_up
   changed_when: "'Container' in compose_up.stderr and ('Started' in compose_up.stderr or 'Created' in compose_up.stderr or 'Recreated' in compose_up.stderr)"
+  tags: [compose]
 
-# Ist eine App aus dem Repo entfernt, löscht git nur ihre docker-compose.yml -
-# .env und Daten bleiben im Ordner, die Container laufen weiter. Solche
+# Ist eine App aus dem Host-Ordner im Repository entfernt, bleiben ihre Daten
+# und ihr Laufzeitordner liegen, die Container liefen aber weiter. Solche
 # Container werden hier entfernt (nur Container, Volumes/Daten bleiben).
 - name: Remove containers of stacks removed from the repository
   ansible.builtin.shell: |
     set -eu
+    apps=" {{ homelab_apps | join(' ') }} "
     {% raw %}docker ps -a --format '{{.ID}} {{.Label "com.docker.compose.project.working_dir"}}' |{% endraw %}
     while read -r id dir; do
-      case "$dir" in /homelab/apps/*) ;; *) continue ;; esac
-      if [ ! -f "$dir/docker-compose.yml" ]; then
-        docker rm -f "$id" >/dev/null
-        echo "removed $id ($dir)"
-      fi
+      case "$dir" in {{ homelab_apps_dir }}/*) ;; *) continue ;; esac
+      app="${dir#{{ homelab_apps_dir }}/}"
+      app="${app%%/*}"
+      case "$apps" in *" $app "*) continue ;; esac
+      docker rm -f "$id" >/dev/null
+      echo "removed $id ($dir)"
     done
   args:
     executable: /bin/bash
   register: orphan_cleanup
   changed_when: orphan_cleanup.stdout | length > 0
+  tags: [compose]
 
 - name: Remove images no longer used by any container
   ansible.builtin.command: docker image prune -f
   when: homelab_pull_images | default(false) | bool
   register: image_prune
   changed_when: "'Total reclaimed space: 0B' not in image_prune.stdout"
+  tags: [compose]

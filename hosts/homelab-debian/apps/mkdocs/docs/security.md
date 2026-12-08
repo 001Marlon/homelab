@@ -20,7 +20,7 @@ Faustregel für neue Compose-Files: alles Nicht-Geheime (Zeitzone, Pfade, Ports,
 | --- | --- |
 | `netbird_reverse_proxy` | API-Zugang zum NetBird-Server, Referenz auf den Docker-Host-Peer, das gemeinsame Reverse-Proxy-Passwort, die Liste der öffentlichen Services (siehe [Runbook](operations.md)) |
 | `terraform` | SSH-Public-Keys, Proxmox-Zugangsdaten, sowie je ein Werte-Satz für die TrueNAS- und die Debian-VM (VM-ID, Name, IP, Image) |
-| `apps.<name>` | Secrets/Config je App, ein Block pro Ordner unter `apps/`. Key muss exakt dem Ordnernamen entsprechen (z. B. `paperless` für `apps/paperless`) |
+| `apps.<name>` | Secrets/Config je App, ein Block pro App-Ordner unter `hosts/<host>/apps/`. Key muss exakt dem Ordnernamen entsprechen (z. B. `paperless` für `hosts/homelab-debian/apps/paperless`) |
 
 Innerhalb von `apps.<name>` steht optionalen, noch nicht eingerichteten Integrationen (z. B. ein API-Key für ein Widget, das noch nicht konfiguriert ist) der Wert `null` - das rendert als leere, aber vorhandene Umgebungsvariable statt eines Fehlers.
 
@@ -49,7 +49,7 @@ Anfragen an eine öffentliche Domain laufen: Internet → Traefik (TLS-Terminier
 
 | Datei | Enthält Secrets? | Versioniert? |
 | --- | --- | --- |
-| `apps/*/docker-compose.yml` | Nein | Ja |
-| `apps/*/.env` | Ja | Nein (`.gitignore`) |
+| `hosts/*/apps/*/docker-compose.yml` | Nein | Ja |
+| `/homelab/apps/*/.env` (auf dem Host) | Ja | Nein, wird aus `homelab-secrets.yml` gerendert |
 | `homelab-secrets.yml` | Ja | Nein (`.gitignore`) |
 | `homelab-secrets.yml.example` | Nein (nur Platzhalter) | Ja |
