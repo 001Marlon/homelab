@@ -1,0 +1,12 @@
+---
+# Konfiguration des Proxmox-Hosts selbst (nicht der VMs). Terraform legt die VMs
+# an, dieses Playbook deckt, was direkt auf dem Host eingestellt wird.
+#
+#   ansible-playbook playbooks/proxmox-host.yml
+- name: Configure Proxmox host
+  hosts: homelab-pve
+  become: true
+
+  roles:
+    - role: proxmox_wol
+      tags: wol
