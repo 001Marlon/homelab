@@ -1,0 +1,25 @@
+# Home Assistant, öffentlich über home.marlonslk.de (NetBird-Reverse-Proxy mit
+# Passwort-Gate). Host-Netzwerk, damit die Geräte-Erkennung (mDNS/SSDP) im LAN
+# funktioniert. Weboberfläche im LAN: http://192.168.178.104:8123
+#
+# Die Konfiguration (./config) liegt bewusst nicht im Repository. Der Proxy
+# kommt über NetBird (100.99.0.0/16) rein, dafür braucht die
+# configuration.yaml einen http-Block mit trusted_proxies, sonst antwortet
+# Home Assistant über die Domain mit 400.
+
+name: homeassistant
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    network_mode: host
+    # Laut offizieller Anleitung, nötig u. a. für Bluetooth und USB-Sticks
+    privileged: true
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro

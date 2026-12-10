@@ -1,0 +1,250 @@
+# Prinzip: "url" = öffentliche Domain (Klick), "check-url" = lokale Adresse (Ping).
+# Dadurch braucht der Statuscheck keinen NetBird-Bypass-Token mehr.
+#
+# API-Keys: nie in die URL (Glance zeigt die URL in Fehlermeldungen an).
+# Keys gehen nur per Header oder POST-Body raus, und die Widgets rendern
+# im Fehlerfall nur einen festen Status (Offline / Key ungültig / Nicht
+# eingerichtet), niemals die rohe Fehlermeldung.
+
+- name: Homelab
+  slug: homelab
+  width: wide
+
+  columns:
+    # ───────────────────────── links: System ─────────────────────────
+    - size: small
+      widgets:
+        # Kompakte Übersicht aller Geräte aus Beszel (Hub auf dem Pi). Glance
+        # loggt sich als Nur-Lese-Benutzer ein (BESZEL_USER/BESZEL_PASSWORD in
+        # .env, Hub mit SHARE_ALL_SYSTEMS=true). Klick auf ein Gerät öffnet es
+        # in Beszel.
+        - type: custom-api
+          title: Geräte
+          title-url: https://beszel.marlonslk.de
+          cache: 1m
+          template: |
+            {{ $ok := false }}{{ $state := "setup" }}
+            {{ if and (ne "${BESZEL_USER}" "") (ne "${BESZEL_PASSWORD}" "") }}
+              {{ $a := newRequest "http://192.168.178.104:8009/api/collections/users/auth-with-password" | withHeader "Content-Type" "application/x-www-form-urlencoded" | withStringBody (printf "identity=%s&password=%s" (urlquery "${BESZEL_USER}") (urlquery "${BESZEL_PASSWORD}")) | getResponse }}
+              {{ if and (eq $a.Response.StatusCode 200) ($a.JSON.Exists "token") }}
+                {{ $r := newRequest "http://192.168.178.104:8009/api/collections/systems/records" | withParameter "sort" "name" | withParameter "fields" "id,name,status,info" | withHeader "Authorization" ($a.JSON.String "token") | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}{{ $ok = true }}
+                <div class="flex items-center gap-10 size-h6 color-subdue" style="padding-left:1.4rem">
+                  <span class="grow"></span>
+                  <span style="width:3rem;text-align:right">CPU</span>
+                  <span style="width:3rem;text-align:right">RAM</span>
+                  <span style="width:3rem;text-align:right">Disk</span>
+                </div>
+                <ul class="list list-gap-10 margin-top-5">
+                {{ range $r.JSON.Array "items" }}
+                  {{ $up := eq (.String "status") "up" }}
+                  <li>
+                    <a class="flex items-center gap-10" href="https://beszel.marlonslk.de/system/{{ .String "id" }}" target="_blank" rel="noreferrer" title="Uptime {{ div (.Float "info.u") 86400 | toInt }} Tage">
+                      <span class="shrink-0 {{ if $up }}color-positive{{ else if eq (.String "status") "down" }}color-negative{{ else }}color-subdue{{ end }}" style="font-size:.9rem;line-height:1">●</span>
+                      <span class="grow text-truncate {{ if $up }}color-highlight{{ else }}color-subdue{{ end }}">{{ .String "name" }}</span>
+                      {{ if $up }}
+                        <span class="shrink-0 {{ if ge (.Float "info.cpu") 85.0 }}color-negative{{ end }}" style="width:3rem;text-align:right">{{ printf "%.0f" (.Float "info.cpu") }}%</span>
+                        <span class="shrink-0 {{ if ge (.Float "info.mp") 85.0 }}color-negative{{ end }}" style="width:3rem;text-align:right">{{ printf "%.0f" (.Float "info.mp") }}%</span>
+                        <span class="shrink-0 {{ if ge (.Float "info.dp") 85.0 }}color-negative{{ end }}" style="width:3rem;text-align:right">{{ printf "%.0f" (.Float "info.dp") }}%</span>
+                      {{ else }}
+                        <span class="shrink-0 size-h6 color-subdue">{{ if eq (.String "status") "down" }}Offline{{ else if eq (.String "status") "paused" }}Pausiert{{ else }}Wartet{{ end }}</span>
+                      {{ end }}
+                    </a>
+                  </li>
+                {{ end }}
+                </ul>
+                {{ else }}{{ $state = "offline" }}{{ end }}
+              {{ else if or (eq $a.Response.StatusCode 400) (eq $a.Response.StatusCode 401) (eq $a.Response.StatusCode 403) }}{{ $state = "auth" }}
+              {{ else }}{{ $state = "offline" }}{{ end }}
+            {{ end }}
+            {{ if not $ok }}
+            {{ if eq $state "offline" }}<div class="flex items-center justify-center gap-7 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg><span>Beszel offline</span></div>
+            {{ else if eq $state "auth" }}<div class="flex items-center justify-center gap-7 size-h5 color-negative"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Login ungültig</span></div>
+            {{ else }}<div class="flex items-center justify-center gap-7 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>Nicht eingerichtet</span></div>{{ end }}
+            {{ end }}
+
+        - type: monitor
+          title: Infrastruktur
+          style: compact
+          cache: 1m
+          sites:
+            - title: Proxmox
+              url: https://192.168.178.200:8006
+              allow-insecure: true
+              icon: sh:proxmox
+            - title: TrueNAS
+              url: http://192.168.178.201
+              icon: di:truenas-scale
+            - title: FRITZ!Box
+              url: http://192.168.178.1
+              icon: mdi:router-wireless
+            - title: Arcane
+              url: https://arcane.marlonslk.de
+              # Manager läuft auf dem Pi
+              check-url: http://192.168.178.104:8002
+              icon: sh:arcane
+            - title: Beszel
+              url: https://beszel.marlonslk.de
+              # Hub läuft auf dem Pi selbst
+              check-url: http://192.168.178.104:8009/api/health
+              icon: sh:beszel
+            - title: Uptime Kuma
+              url: https://uptime.marlonslk.de
+              check-url: http://${HOST}:8003
+              icon: sh:uptime-kuma
+            - title: MkDocs
+              url: https://docs.marlonslk.de
+              check-url: http://${HOST}:8001
+              icon: mdi:book-open-variant
+
+        # Hängt am VPS: fällt NetBird aus, sind alle öffentlichen Domains weg.
+        - type: monitor
+          title: VPS & Web
+          style: compact
+          cache: 1m
+          sites:
+            - title: NetBird
+              url: https://netbird.vps.marlonslk.de
+              icon: mdi:vpn
+            - title: marlon-salewski.de
+              url: https://marlon-salewski.de
+              icon: mdi:web
+            - title: Matchday
+              url: https://matchday.marlonslk.de
+              # läuft auf dem Pi
+              check-url: http://192.168.178.104:8200
+              icon: mdi:soccer
+
+    # ───────────────────────── Mitte: Dienste ─────────────────────────
+    - size: full
+      widgets:
+        - type: monitor
+          title: Medien
+          cache: 1m
+          sites:
+            - title: Jellyfin
+              url: https://jellyfin.marlonslk.de
+              check-url: http://${HOST}:8100/health
+              icon: sh:jellyfin
+            - title: HolyArrs
+              url: https://arr.marlonslk.de
+              check-url: http://${HOST}:8110/login
+              icon: mdi:movie-search-outline
+            - title: SABnzbd
+              url: http://${HOST}:8102
+              icon: sh:sabnzbd
+
+        - type: monitor
+          title: Fotos, Dokumente & Gaming
+          cache: 1m
+          sites:
+            - title: Immich
+              url: https://immich.marlonslk.de
+              check-url: http://${HOST}:8007/api/server/ping
+              icon: sh:immich
+            - title: Paperless
+              url: https://paperless.marlonslk.de
+              check-url: http://${HOST}:8006
+              # Paperless lehnt die LAN-IP als Host ab (400, ALLOWED_HOSTS).
+              # Die Antwort zeigt trotzdem, dass Paperless läuft.
+              alt-status-codes: [400]
+              icon: sh:paperless-ngx
+            - title: Pelican
+              url: https://pelican.marlonslk.de
+              check-url: http://${HOST}:8005
+              icon: sh:pelican-panel
+
+        - type: monitor
+          title: Smart Home
+          cache: 1m
+          sites:
+            - title: Home Assistant
+              url: https://home.marlonslk.de
+              # läuft auf dem Pi
+              check-url: http://192.168.178.104:8123/manifest.json
+              icon: sh:home-assistant
+
+    # ───────────────────────── rechts: Zahlen ─────────────────────────
+    - size: small
+      widgets:
+        - type: custom-api
+          title: Jellyfin
+          title-url: https://jellyfin.marlonslk.de
+          cache: 1h
+          template: |
+            {{ $ok := false }}{{ $state := "setup" }}
+            {{ if ne "${JELLYFIN_API_KEY}" "" }}
+              {{ $r := newRequest "http://${HOST}:8100/Items/Counts" | withHeader "Authorization" "MediaBrowser Token=\"${JELLYFIN_API_KEY}\"" | getResponse }}
+              {{ if eq $r.Response.StatusCode 200 }}{{ $ok = true }}
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ $r.JSON.Int "MovieCount" | formatNumber }}</div><div class="size-h6">Filme</div></div>
+                <div><div class="color-highlight size-h3">{{ $r.JSON.Int "SeriesCount" | formatNumber }}</div><div class="size-h6">Serien</div></div>
+                <div><div class="color-highlight size-h3">{{ $r.JSON.Int "EpisodeCount" | formatApproxNumber }}</div><div class="size-h6">Folgen</div></div>
+              </div>
+              {{ else if or (eq $r.Response.StatusCode 401) (eq $r.Response.StatusCode 403) (ne (findMatch "^40[13]" $r.Response.Status) "") }}{{ $state = "auth" }}
+              {{ else }}{{ $state = "offline" }}{{ end }}
+            {{ end }}
+            {{ if not $ok }}
+            <div class="flex justify-between text-center color-subdue">
+              <div><div class="size-h3">–</div><div class="size-h6">Filme</div></div>
+              <div><div class="size-h3">–</div><div class="size-h6">Serien</div></div>
+              <div><div class="size-h3">–</div><div class="size-h6">Folgen</div></div>
+            </div>
+            {{ if eq $state "offline" }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg><span>Offline</span></div>
+            {{ else if eq $state "auth" }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-negative"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Key ungültig</span></div>
+            {{ else }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>Nicht eingerichtet</span></div>{{ end }}
+            {{ end }}
+
+        - type: custom-api
+          title: Immich
+          title-url: https://immich.marlonslk.de
+          cache: 1h
+          template: |
+            {{ $ok := false }}{{ $state := "setup" }}
+            {{ if ne "${IMMICH_API_KEY}" "" }}
+              {{ $r := newRequest "http://${HOST}:8007/api/server/statistics" | withHeader "x-api-key" "${IMMICH_API_KEY}" | getResponse }}
+              {{ if eq $r.Response.StatusCode 200 }}{{ $ok = true }}
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ $r.JSON.Int "photos" | formatApproxNumber }}</div><div class="size-h6">Fotos</div></div>
+                <div><div class="color-highlight size-h3">{{ $r.JSON.Int "videos" | formatApproxNumber }}</div><div class="size-h6">Videos</div></div>
+                <div><div class="color-highlight size-h3">{{ div ($r.JSON.Int "usage" | toFloat) 1073741824 | toInt }}GB</div><div class="size-h6">Speicher</div></div>
+              </div>
+              {{ else if or (eq $r.Response.StatusCode 401) (eq $r.Response.StatusCode 403) (ne (findMatch "^40[13]" $r.Response.Status) "") }}{{ $state = "auth" }}
+              {{ else }}{{ $state = "offline" }}{{ end }}
+            {{ end }}
+            {{ if not $ok }}
+            <div class="flex justify-between text-center color-subdue">
+              <div><div class="size-h3">–</div><div class="size-h6">Fotos</div></div>
+              <div><div class="size-h3">–</div><div class="size-h6">Videos</div></div>
+              <div><div class="size-h3">–</div><div class="size-h6">Speicher</div></div>
+            </div>
+            {{ if eq $state "offline" }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg><span>Offline</span></div>
+            {{ else if eq $state "auth" }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-negative"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Key ungültig</span></div>
+            {{ else }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>Nicht eingerichtet</span></div>{{ end }}
+            {{ end }}
+
+        - type: custom-api
+          title: Paperless
+          title-url: https://paperless.marlonslk.de
+          cache: 1h
+          template: |
+            {{ $ok := false }}{{ $state := "setup" }}
+            {{ if ne "${PAPERLESS_KEY}" "" }}
+              {{ $r := newRequest "http://${HOST}:8006/api/statistics/" | withHeader "Authorization" "Token ${PAPERLESS_KEY}" | getResponse }}
+              {{ if eq $r.Response.StatusCode 200 }}{{ $ok = true }}
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ $r.JSON.Int "documents_total" | formatNumber }}</div><div class="size-h6">Dokumente</div></div>
+                <div><div class="size-h3 {{ if gt ($r.JSON.Int "documents_inbox") 0 }}color-negative{{ else }}color-highlight{{ end }}">{{ $r.JSON.Int "documents_inbox" }}</div><div class="size-h6">Inbox</div></div>
+              </div>
+              {{ else if or (eq $r.Response.StatusCode 401) (eq $r.Response.StatusCode 403) (ne (findMatch "^40[13]" $r.Response.Status) "") }}{{ $state = "auth" }}
+              {{ else }}{{ $state = "offline" }}{{ end }}
+            {{ end }}
+            {{ if not $ok }}
+            <div class="flex justify-between text-center color-subdue">
+              <div><div class="size-h3">–</div><div class="size-h6">Dokumente</div></div>
+              <div><div class="size-h3">–</div><div class="size-h6">Inbox</div></div>
+            </div>
+            {{ if eq $state "offline" }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg><span>Offline</span></div>
+            {{ else if eq $state "auth" }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-negative"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Key ungültig</span></div>
+            {{ else }}<div class="flex items-center justify-center gap-7 margin-top-15 size-h5 color-subdue"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>Nicht eingerichtet</span></div>{{ end }}
+            {{ end }}

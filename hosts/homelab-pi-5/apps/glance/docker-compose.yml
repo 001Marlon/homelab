@@ -1,0 +1,18 @@
+# Glance-Dashboard, öffentlich über marlonslk.de. Die Widgets lesen ihre
+# API-Keys aus der .env neben dieser Datei, die Konfiguration liegt in ./config.
+
+name: glance
+
+services:
+  glance:
+    image: glanceapp/glance:latest
+    container_name: glance
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8080"
+    volumes:
+      - ./config:/app/config
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro

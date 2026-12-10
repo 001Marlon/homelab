@@ -1,0 +1,18 @@
+# Matchday (Aufstellungsplaner), öffentlich über matchday.marlonslk.de.
+# Eigenes Repository mit Quellcode und Image-Build: github.com/001Marlon/matchday
+
+name: matchday
+
+services:
+  matchday:
+    image: ghcr.io/001marlon/matchday:latest
+    container_name: matchday
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      # Team-Passwort, steht in der .env neben dieser Datei. Leer = kein Login.
+      MATCHDAY_PASSWORD: ${MATCHDAY_PASSWORD:-}
+    ports:
+      - "8200:8080"
+    volumes:
+      - /homelab/apps/matchday/data:/data

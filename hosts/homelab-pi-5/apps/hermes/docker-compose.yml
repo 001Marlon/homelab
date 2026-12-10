@@ -1,0 +1,44 @@
+# Hermes Agent (Nous Research) mit eingebautem Dashboard.
+# Basis ist das offizielle Image nousresearch/hermes-agent, lokal um wakeonlan
+# ergänzt (siehe Dockerfile). Doku: mkdocs, Abschnitt "Hermes Agent".
+#
+# - network_mode host: Wake-on-LAN-Broadcasts gehen direkt ins LAN
+# - Daten und Konfiguration liegen in ~/.hermes (= /opt/data im Container)
+# - Das Dashboard lauscht nur auf der NetBird-IP des Pi, Zugangsdaten stehen
+#   in der .env. Nicht in den NetBird-Reverse-Proxy eintragen.
+# - Der Agent bekommt einen eigenen SSH-Key. Er ist nur lesbar eingebunden,
+#   berechtigt aber zum Login auf den Hosts, in deren authorized_keys er steht.
+#   Nur Hosts eintragen, die der Agent wirklich braucht.
+#
+# Ersteinrichtung:
+#   docker exec -it hermes hermes setup
+#   docker compose restart
+
+name: hermes
+
+services:
+  hermes:
+    build: .
+    image: hermes-agent-wol:latest
+    container_name: hermes
+    restart: unless-stopped
+    network_mode: host
+    command: ["gateway", "run"]
+    environment:
+      TZ: Europe/Berlin
+      # Dateien in ~/.hermes gehören marlon (1000) statt UID 10000
+      HERMES_UID: "1000"
+      HERMES_GID: "1000"
+      HERMES_DASHBOARD: "1"
+      HERMES_DASHBOARD_HOST: 100.99.157.187
+      HERMES_DASHBOARD_PORT: "9119"
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${DASHBOARD_USER}
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${DASHBOARD_PASSWORD}
+    volumes:
+      - /home/marlon/.hermes:/opt/data
+      # Der HOME der Tool-Prozesse ist /opt/data/home, der des hermes-Benutzers
+      # /opt/data. Deshalb wird der Key an beiden Stellen bereitgestellt.
+      - /home/marlon/.ssh/id_ed25519_hermes:/opt/data/home/.ssh/id_ed25519:ro
+      - /home/marlon/.ssh/id_ed25519_hermes.pub:/opt/data/home/.ssh/id_ed25519.pub:ro
+      - /home/marlon/.ssh/id_ed25519_hermes:/opt/data/.ssh/id_ed25519:ro
+      - /home/marlon/.ssh/id_ed25519_hermes.pub:/opt/data/.ssh/id_ed25519.pub:ro
