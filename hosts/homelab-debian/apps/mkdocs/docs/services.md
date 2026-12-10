@@ -1,6 +1,6 @@
 # Services
 
-Alle Anwendungen laufen als Docker-Compose-Stack unter `/homelab/apps/<name>` auf dem Debian-Host. Quelle: die jeweilige `docker-compose.yml` unter `hosts/homelab-debian/apps/<name>` im Repository. Raspberry Pi und VPS werden von Hand gepflegt, siehe [Weitere Hosts](#weitere-hosts).
+Alle Anwendungen laufen als Docker-Compose-Stack unter `/homelab/apps/<name>` auf dem Debian-Host. Quelle: die jeweilige `docker-compose.yml` unter `hosts/homelab-debian/apps/<name>` im Repository. Raspberry Pi und VPS werden von Hand gepflegt, die Stacks des Pi liegen unter `hosts/homelab-pi-5/apps`, siehe [Weitere Hosts](#weitere-hosts).
 
 ## Öffentlich erreichbar
 
@@ -8,18 +8,18 @@ Diese Apps haben einen NetBird-Reverse-Proxy-Service mit eigener Domain und auto
 
 | App | Domain | Host-Port | Zusatz-Passwort | Ordner |
 | --- | --- | --- | --- | --- |
-| Glance | marlonslk.de | 8000 | Nein (dient als öffentliche Startseite) | `/homelab/apps/glance` auf `homelab-pi-5`, nicht in diesem Repo |
+| Glance | marlonslk.de | 8000 | Nein (dient als öffentliche Startseite) | `/homelab/apps/glance` auf `homelab-pi-5`, Quelle: `hosts/homelab-pi-5/apps/glance` |
 | MkDocs | docs.marlonslk.de | 8001 | Ja | `hosts/homelab-debian/apps/mkdocs` |
-| Arcane | arcane.marlonslk.de | 8002 | Ja | `/homelab/apps/arcane` auf `homelab-pi-5`, nicht in diesem Repo |
+| Arcane | arcane.marlonslk.de | 8002 | Ja | `/homelab/apps/arcane` auf `homelab-pi-5`, Quelle: `hosts/homelab-pi-5/apps/arcane` |
 | Uptime Kuma | uptime.marlonslk.de | 8003 | Ja | `hosts/homelab-debian/apps/uptime-kuma` |
 | Pelican Panel | pelican.marlonslk.de | 8005 | Nein (eigener Login, Wings braucht direkten API-Zugriff) | `hosts/homelab-debian/apps/pelican` |
 | Paperless-ngx | paperless.marlonslk.de | 8006 | Ja | `hosts/homelab-debian/apps/paperless` |
 | Immich | immich.marlonslk.de | 8007 | Ja | `hosts/homelab-debian/apps/immich` |
-| Beszel | beszel.marlonslk.de | 8009 | Nein (eigener Login, Agents verbinden sich per WebSocket zum Hub) | `/homelab/apps/beszel` auf `homelab-pi-5`, nicht in diesem Repo |
+| Beszel | beszel.marlonslk.de | 8009 | Nein (eigener Login, Agents verbinden sich per WebSocket zum Hub) | `/homelab/apps/beszel` auf `homelab-pi-5`, Quelle: `hosts/homelab-pi-5/apps/beszel` |
 | Jellyfin | jellyfin.marlonslk.de | 8100 | Nein (eigener Login, Zusatz-Passwort stört die Jellyfin-Apps) | `hosts/homelab-debian/apps/jellyfin` |
 | HolyArrs | arr.marlonslk.de | 8110 | Ja | `hosts/homelab-debian/apps/holyarrs` |
-| Matchday | matchday.marlonslk.de | 8200 | Nein (Team-Zugriff ohne Hürde) | `/homelab/apps/matchday` auf `homelab-pi-5`, nicht in diesem Repo |
-| Home Assistant | home.marlonslk.de | 8123 | Ja (Companion-App deshalb nur per VPN/LAN) | `/homelab/apps/homeassistant` auf `homelab-pi-5`, nicht in diesem Repo |
+| Matchday | matchday.marlonslk.de | 8200 | Nein (Team-Zugriff ohne Hürde) | `/homelab/apps/matchday` auf `homelab-pi-5`, Quelle: `hosts/homelab-pi-5/apps/matchday` |
+| Home Assistant | home.marlonslk.de | 8123 | Ja (Companion-App deshalb nur per VPN/LAN) | `/homelab/apps/homeassistant` auf `homelab-pi-5`, Quelle: `hosts/homelab-pi-5/apps/homeassistant` |
 
 !!! warning
     HolyArrs ist eine bewusste Ausnahme von der Regel, Download-Clients nur per VPN/LAN erreichbar zu machen (siehe [Sicherheit](security.md)). Das Zusatz-Passwort darf hier deshalb nicht abgeschaltet werden.
@@ -62,7 +62,7 @@ Bewusst nicht öffentlich, da Admin-Oberflächen bzw. Downloadclients ohne eigen
 
 ## Weitere Hosts
 
-Noch nicht in diesem Repository und nicht Teil der Pipeline: Die Stacks liegen ebenfalls unter `/homelab/apps/<name>`, werden aber von Hand gepflegt (`docker compose up -d` im jeweiligen Ordner). Der Arcane-Manager läuft auf dem Pi, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane).
+Nicht Teil der Pipeline: Die Stacks liegen ebenfalls unter `/homelab/apps/<name>`, werden aber von Hand gepflegt (`docker compose up -d` im jeweiligen Ordner). Die Compose-Dateien des Pi sind unter `hosts/homelab-pi-5/apps` versioniert, der Stand auf dem Pi wird bei Änderungen von Hand abgeglichen. Daten, `.env` und die Home-Assistant-Konfiguration liegen bewusst nicht im Repository. Der Arcane-Manager läuft auf dem Pi, siehe [Verwaltung mit Arcane](#verwaltung-mit-arcane).
 
 !!! warning
     Jeder Host hat seinen eigenen Ordner unter `hosts/` (Name wie im Ansible-Inventory). Die Pipeline startet für `homelab-debian` nur, was in `hosts/homelab-debian/apps/` liegt. Der Arcane-Agent in `hosts/homelab-debian/apps/arcane-agent` ist der für die Debian-VM selbst. Stacks für Pi oder VPS gehören in den Ordner ihres Hosts, nie in den der Debian-VM.
@@ -91,7 +91,7 @@ KI-Agent von Nous Research (`/homelab/apps/hermes`). Das Image baut auf dem offi
 | Daten | `~/.hermes` auf dem Pi (= `/opt/data` im Container): Konfiguration, API-Keys (`.env`), Sessions. Mit `HERMES_UID`/`HERMES_GID` = `1000` gehören die Dateien `marlon` |
 | Dashboard | `http://100.99.157.187:9119`, nur über NetBird. Bindet ausschließlich an die NetBird-IP (`HERMES_DASHBOARD_HOST`), nicht an LAN oder localhost. Login mit Benutzer/Passwort aus `/homelab/apps/hermes/.env` (`DASHBOARD_USER`/`DASHBOARD_PASSWORD`, Rechte `600`). Nie in den NetBird-Reverse-Proxy eintragen |
 | Gateway-API | Port 8642, lauscht nur auf `127.0.0.1` |
-| SSH-Key | `~/.ssh/id_ed25519_hermes` (Kommentar `marlon-pi-hermes`), nur für den Agenten. Read-only nach `/opt/data/home/.ssh/` und `/opt/data/.ssh/` gemountet. Eingetragen als `marlon` auf dem Pi und als `root` auf Proxmox-Host und VPS (jeweils von Hand in `authorized_keys`). Auf der Debian-VM als `root` über `docker_host_extra_ssh_keys` in `homelab-secrets.yml`, die Pipeline trägt ihn bei jedem Deploy ein (`roles/common`). Bewusst nicht auf dem Runner (nur GitHub) und nicht auf TrueNAS |
+| SSH-Key | `~/.ssh/id_ed25519_hermes` (Kommentar `marlon-pi-hermes`), nur für den Agenten. Nur lesbar nach `/opt/data/home/.ssh/` und `/opt/data/.ssh/` gemountet (das schützt die Key-Datei, nicht die Hosts: der Key erlaubt den Login auf allen Hosts, in deren `authorized_keys` er steht). Eingetragen als `marlon` auf dem Pi und als `root` auf Proxmox-Host und VPS (jeweils von Hand in `authorized_keys`). Auf der Debian-VM als `root` über `docker_host_extra_ssh_keys` in `homelab-secrets.yml`, die Pipeline trägt ihn bei jedem Deploy ein (`roles/common`). Bewusst nicht auf dem Runner (nur GitHub) und nicht auf TrueNAS |
 | Wake-on-LAN | `wakeonlan <MAC>` im Container |
 
 Ersteinrichtung (API-Keys, Modell) läuft interaktiv im laufenden Container: `docker exec -it hermes hermes setup`, danach im Stack-Ordner `docker compose restart`. Kein `docker compose run` - das startet ein zweites Dashboard auf demselben Port. Update: `docker compose build --pull && docker compose up -d`.
