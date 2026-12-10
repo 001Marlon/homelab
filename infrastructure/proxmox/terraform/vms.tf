@@ -48,12 +48,12 @@ resource "proxmox_virtual_environment_vm" "truenas" {
   stop_on_destroy = true
   keyboard_layout = "de"
 
-  # Startet als erstes; Debian wartet up_delay Sekunden, damit die NFS-Shares
-  # bereitstehen, bevor Docker auf dem Debian-Host hochfährt. 90 s reichten
-  # nicht (TrueNAS braucht bis der NFS-Dienst antwortet deutlich länger).
+  # Startet als erstes; Debian wartet up_delay Sekunden. Das ist nur ein
+  # Vorsprung: Docker auf dem Debian-Host startet ohnehin erst, wenn der
+  # NFS-Mount steht (Drop-in wait-for-nfs.conf, Mount-Timeout 180 s).
   startup {
     order      = 1
-    up_delay   = 180
+    up_delay   = 30
     down_delay = 60
   }
 }
