@@ -1,0 +1,26 @@
+# Arcane-Manager (Weboberfläche), öffentlich über arcane.marlonslk.de (mit
+# Passwort-Gate). Der Pi selbst ist die lokale Umgebung (Docker-Socket).
+# Die Agents auf der Debian-VM und dem VPS verbinden sich selbst mit diesem
+# Manager.
+#
+# ./data und ENCRYPTION_KEY in .env gehören zusammen: ohne den Key sind die
+# gespeicherten Zugangsdaten in der Datenbank nicht lesbar. Beides sichern.
+
+name: arcane
+
+services:
+  arcane:
+    image: ghcr.io/getarcaneapp/manager:latest
+    container_name: arcane
+    restart: unless-stopped
+    environment:
+      ARCANE_APP_URL: https://arcane.marlonslk.de
+      ARCANE_ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      PGID: "1000"
+      PUID: "1000"
+      TZ: Europe/Berlin
+    ports:
+      - "8002:3552"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
