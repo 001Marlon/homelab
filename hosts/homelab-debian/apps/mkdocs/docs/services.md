@@ -83,7 +83,7 @@ LAN `192.168.178.104`, NetBird-Peer `homelab-pi-5`.
 
 #### Hermes Agent
 
-KI-Agent von Nous Research (`/homelab/apps/hermes`). Das Image baut auf dem offiziellen `nousresearch/hermes-agent:latest` auf und ergänzt per `Dockerfile` nur `wakeonlan`. Keine Community-WebUI, nur das eingebaute Dashboard (`HERMES_DASHBOARD=1`).
+KI-Agent von Nous Research (`/homelab/apps/hermes`). Es läuft das offizielle Image `nousresearch/hermes-agent`, auf eine stabile Version gepinnt (Tag in der Compose-Datei). Keine Community-WebUI, nur das eingebaute Dashboard (`HERMES_DASHBOARD=1`).
 
 | Was | Wo / Wert |
 | --- | --- |
@@ -92,9 +92,9 @@ KI-Agent von Nous Research (`/homelab/apps/hermes`). Das Image baut auf dem offi
 | Dashboard | `http://100.99.157.187:9119`, nur über NetBird. Bindet ausschließlich an die NetBird-IP (`HERMES_DASHBOARD_HOST`), nicht an LAN oder localhost. Login mit Benutzer/Passwort aus `/homelab/apps/hermes/.env` (`DASHBOARD_USER`/`DASHBOARD_PASSWORD`, Rechte `600`). Nie in den NetBird-Reverse-Proxy eintragen |
 | Gateway-API | Port 8642, lauscht nur auf `127.0.0.1` |
 | SSH-Key | `~/.ssh/id_ed25519_hermes` (Kommentar `marlon-pi-hermes`), nur für den Agenten. Nur lesbar nach `/opt/data/home/.ssh/` und `/opt/data/.ssh/` gemountet (das schützt die Key-Datei, nicht die Hosts: der Key erlaubt den Login auf allen Hosts, in deren `authorized_keys` er steht). Eingetragen als `marlon` auf dem Pi und als `root` auf Proxmox-Host und VPS (jeweils von Hand in `authorized_keys`). Auf der Debian-VM als `root` über `docker_host_extra_ssh_keys` in `homelab-secrets.yml`, die Pipeline trägt ihn bei jedem Deploy ein (`roles/common`). Bewusst nicht auf dem Runner (nur GitHub) und nicht auf TrueNAS |
-| Wake-on-LAN | `wakeonlan <MAC>` im Container |
+| Wake-on-LAN | Magic Packet per Python-Skript im Container (UDP-Broadcast an Port 9), dank `network_mode: host` |
 
-Ersteinrichtung (API-Keys, Modell) läuft interaktiv im laufenden Container: `docker exec -it hermes hermes setup`, danach im Stack-Ordner `docker compose restart`. Kein `docker compose run` - das startet ein zweites Dashboard auf demselben Port. Update: `docker compose build --pull && docker compose up -d`.
+Ersteinrichtung (API-Keys, Modell) läuft interaktiv im laufenden Container: `docker exec -it hermes hermes setup`, danach im Stack-Ordner `docker compose restart`. Kein `docker compose run` - das startet ein zweites Dashboard auf demselben Port. Update: Release Notes lesen, Tag in der Compose-Datei erhöhen, dann `docker compose pull && docker compose up -d`. Vorher `~/.hermes` sichern.
 
 !!! warning "Dashboard nie öffentlich machen"
     Laut Hermes-Doku haben Scanner offen erreichbare Dashboards gefunden und den Agenten dazu gebracht, SSH-Keys als Hintertür zu hinterlegen. Das Dashboard bleibt deshalb hinter NetBird und Login. Der Agent-Key bekommt nur Zugriff auf Hosts, die er wirklich braucht.

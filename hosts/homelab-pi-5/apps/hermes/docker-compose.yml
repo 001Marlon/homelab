@@ -1,6 +1,7 @@
 # Hermes Agent (Nous Research) mit eingebautem Dashboard.
-# Basis ist das offizielle Image nousresearch/hermes-agent, lokal um wakeonlan
-# ergänzt (siehe Dockerfile). Doku: mkdocs, Abschnitt "Hermes Agent".
+# Offizielles Image, auf eine stabile Version gepinnt (kein latest). Beim
+# Update die Release Notes lesen, dann das Tag hier erhöhen. Doku: mkdocs,
+# Abschnitt "Hermes Agent".
 #
 # - network_mode host: Wake-on-LAN-Broadcasts gehen direkt ins LAN
 # - Daten und Konfiguration liegen in ~/.hermes (= /opt/data im Container)
@@ -13,13 +14,14 @@
 # Ersteinrichtung:
 #   docker exec -it hermes hermes setup
 #   docker compose restart
+#
+# Update: Tag oben erhöhen, dann docker compose pull && docker compose up -d
 
 name: hermes
 
 services:
   hermes:
-    build: .
-    image: hermes-agent-wol:latest
+    image: nousresearch/hermes-agent:v1.0.0
     container_name: hermes
     restart: unless-stopped
     network_mode: host
