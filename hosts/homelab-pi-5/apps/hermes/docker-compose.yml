@@ -5,8 +5,10 @@
 #
 # - network_mode host: Wake-on-LAN-Broadcasts gehen direkt ins LAN
 # - Daten und Konfiguration liegen in ~/.hermes (= /opt/data im Container)
-# - Das Dashboard lauscht nur auf der NetBird-IP des Pi, Zugangsdaten stehen
-#   in der .env. Nicht in den NetBird-Reverse-Proxy eintragen.
+# - Die Weboberfläche (Webapp des Gateways) lauscht nur auf der NetBird-IP des
+#   Pi. Adresse und Port stehen in ~/.hermes/config.yaml unter webapp:, die
+#   Zugangsdaten für die Anmeldung in der .env. Nicht in den NetBird-Reverse-Proxy
+#   eintragen.
 # - Der Agent bekommt einen eigenen SSH-Key. Er ist nur lesbar eingebunden,
 #   berechtigt aber zum Login auf den Hosts, in deren authorized_keys er steht.
 #   Nur Hosts eintragen, die der Agent wirklich braucht.
@@ -31,9 +33,6 @@ services:
       # Dateien in ~/.hermes gehören marlon (1000) statt UID 10000
       HERMES_UID: "1000"
       HERMES_GID: "1000"
-      HERMES_DASHBOARD: "1"
-      HERMES_DASHBOARD_HOST: 100.99.157.187
-      HERMES_DASHBOARD_PORT: "9119"
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${DASHBOARD_USER}
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${DASHBOARD_PASSWORD}
     volumes:
