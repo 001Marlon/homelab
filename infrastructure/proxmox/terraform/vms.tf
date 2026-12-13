@@ -16,8 +16,11 @@ resource "proxmox_virtual_environment_vm" "truenas" {
     type    = "host"
   }
 
+  # 5 GiB reichen für zwei 4-TB-Platten ohne Deduplizierung; ZFS nutzt freien
+  # Speicher als Cache, mehr wäre nur Komfort. Summe aller Gäste bleibt unter dem
+  # physischen RAM (16 GB), damit der Host nicht in den Swap muss.
   memory {
-    dedicated = 8096
+    dedicated = 5120
   }
 
   disk {
@@ -83,8 +86,10 @@ resource "proxmox_virtual_environment_vm" "debian" {
     type = "host"
   }
 
+  # 9 GiB: Dauerlast der Container liegt bei rund 4,5 GiB, der Rest ist Reserve
+  # für Lastspitzen (Immich, Paperless) und den Minecraft-Server.
   memory {
-    dedicated = 12288
+    dedicated = 9216
   }
 
   disk {
