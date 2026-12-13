@@ -11,7 +11,7 @@
 | Daten-Disks | 2× 4 TB HDD |
 
 !!! warning
-    Den VMs ist zusammen mehr RAM zugeteilt, als physisch vorhanden ist: TrueNAS 8 GiB, Debian 12 GiB, bei 16 GB im Host (davon rund 14 GiB nutzbar). Im Betrieb bleibt deshalb oft nur gut 1 GiB frei.
+    Der RAM ist knapp verteilt: TrueNAS 5 GiB, Debian 9 GiB, der Runner-Container 1 GiB, bei 16 GB im Host (davon rund 14 GiB nutzbar). Die Summe bleibt damit unter dem physischen Speicher. Der Minecraft-Server sollte in Pelican ein eigenes Speicherlimit bekommen, sonst nimmt Java bis zu 95 % des VM-Speichers.
 
 ## Raspberry Pi (`homelab-pi-5`)
 
