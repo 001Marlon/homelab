@@ -70,6 +70,7 @@ Ausführlich: [Architektur](hosts/homelab-debian/apps/mkdocs/docs/platform.md)
 | ● | [Glance](https://github.com/glanceapp/glance) | Startseite mit Status aller Geräte | Raspberry Pi |
 | ● | [Home Assistant](https://www.home-assistant.io) | Smart Home | Raspberry Pi |
 | ● | [Matchday](https://github.com/001Marlon/matchday) | Aufstellungsplaner fürs Kicker-Team | Raspberry Pi |
+| ● | [Wyoming Microsoft STT](https://github.com/hugobloem/wyoming-microsoft-stt) | Spracherkennung (Azure) für Home Assistant | Raspberry Pi |
 | ● | [Arcane](https://github.com/getarcaneapp/arcane) | Docker auf allen Hosts verwalten | Raspberry Pi |
 | ● | [Beszel](https://beszel.dev) | Monitoring: CPU, RAM, Platten, Container | Raspberry Pi |
 | ○ | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | KI-Agent mit Zugriff auf die Hosts | Raspberry Pi |

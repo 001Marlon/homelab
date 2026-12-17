@@ -1,0 +1,20 @@
+services:
+  wyoming-microsoft-stt:
+    # Wyoming-STT-Server fuer Home Assistant, nutzt Azure Speech. Multi-Arch-Image (arm64 ok), Tag gepinnt.
+    image: ghcr.io/hugobloem/wyoming-microsoft-stt-noha:1.3.11
+    container_name: wyoming-microsoft-stt
+    restart: unless-stopped
+    # Nur lokal erreichbar: Home Assistant laeuft im Host-Netz und spricht 127.0.0.1:10300 an.
+    ports:
+      - "127.0.0.1:10300:10300"
+    environment:
+      TZ: Europe/Berlin
+      AZURE_SERVICE_REGION: ${AZURE_SERVICE_REGION:-germanywestcentral}
+      # .env neben dieser Datei (gitignored) mit diesen Variablen anlegen:
+      #   AZURE_SERVICE_REGION=germanywestcentral
+      #   AZURE_SUBSCRIPTION_KEY=<Key aus dem Azure-Portal>
+      #   STT_LANGUAGE=de-DE
+      # Ohne Key startet der Container nicht (verhindert eine Restart-Schleife).
+      AZURE_SUBSCRIPTION_KEY: ${AZURE_SUBSCRIPTION_KEY:?AZURE_SUBSCRIPTION_KEY in .env eintragen}
+    command: ["--uri", "tcp://0.0.0.0:10300", "--language", "${STT_LANGUAGE:-de-DE}"]
+    mem_limit: 256m
