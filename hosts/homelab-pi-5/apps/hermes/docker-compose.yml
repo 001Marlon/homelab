@@ -6,9 +6,12 @@
 # - network_mode host: Wake-on-LAN-Broadcasts gehen direkt ins LAN
 # - Daten und Konfiguration liegen in ~/.hermes (= /opt/data im Container)
 # - Die Weboberfläche (Webapp des Gateways) lauscht nur auf der NetBird-IP des
-#   Pi. Adresse und Port stehen in ~/.hermes/config.yaml unter webapp:, die
-#   Zugangsdaten für die Anmeldung in der .env. Nicht in den NetBird-Reverse-Proxy
-#   eintragen.
+#   Pi (und Loopback). Adresse, Port und die öffentliche Adresse (public_url)
+#   stehen in ~/.hermes/config.yaml unter webapp:, nicht in diesem Repo.
+#   Öffentlich erreichbar ist sie nur über den NetBird-Reverse-Proxy (Domain in
+#   homelab-secrets.yml). Anmeldung dort per Nous-Konto mit 2FA (OAuth,
+#   `hermes webapp register --public-url ...`), niemals nur mit Passwort. Das
+#   Passwort-Login (DASHBOARD_USER/PASSWORD) bleibt für den Zugriff per NetBird.
 # - Der Agent bekommt einen eigenen SSH-Key. Er ist nur lesbar eingebunden,
 #   berechtigt aber zum Login auf den Hosts, in deren authorized_keys er steht.
 #   Nur Hosts eintragen, die der Agent wirklich braucht.
