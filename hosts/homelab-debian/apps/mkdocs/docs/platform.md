@@ -8,11 +8,9 @@ flowchart TB
     Secrets[homelab-secrets.yml<br/>nur lokal, nie im Git]
 
     subgraph Zuhause
-        Proxmox[Proxmox Host]
-        TrueNAS[TrueNAS VM]
+        Proxmox[Proxmox Host<br/>ZFS-Pool + Samba/NFS]
         Debian[Debian VM]
         Apps[Docker-Compose Apps]
-        Proxmox --> TrueNAS
         Proxmox --> Debian
         Debian --> Apps
         Pi[Raspberry Pi 5<br/>homelab-pi-5]
@@ -37,11 +35,11 @@ flowchart TB
 
 ## Bausteine
 
-**Proxmox** ist der physische Host zu Hause und trägt zwei VMs: TrueNAS (Storage) und Debian (Docker-Host für alle Anwendungen aus diesem Repository).
+**Proxmox** ist der physische Host zu Hause. Auf ihm läuft eine VM: Debian (Docker-Host für alle Anwendungen aus diesem Repository). Die beiden 4-TB-HDDs hängen direkt am Host als ZFS-Mirror (Pool `tank`, Dataset `tank/media`); der Host teilt die Medien per **NFS** mit der Debian-VM und per **Samba** mit dem Windows-PC. Eingerichtet wird das von der Ansible-Rolle `fileserver` (`playbooks/proxmox-host.yml`), den Pool selbst importiert man beim Neuaufbau von Hand (siehe [Disaster Recovery](disaster-recovery.md)).
 
-**Terraform** (`infrastructure/proxmox/terraform`) erstellt beide VMs deklarativ - VM-IDs, IP-Adressen, Festplatten-Zuordnung. Die Werte liest Terraform direkt aus dem Block `terraform:` in `homelab-secrets.yml`. Läuft von der Kontrollmaschine aus, bevor der Debian-Host überhaupt existiert.
+**Terraform** (`infrastructure/proxmox/terraform`) erstellt die Debian-VM deklarativ - VM-ID, IP-Adresse, Disk. Die Werte liest Terraform direkt aus dem Block `terraform:` in `homelab-secrets.yml`. Läuft von der Kontrollmaschine aus, bevor der Debian-Host überhaupt existiert.
 
-**Ansible** (`infrastructure/ansible`) konfiguriert den Debian-Host danach: installiert Docker, klont das Repository nach `/opt/homelab`, kopiert die Apps des Hosts nach `/homelab/apps`, rendert die Secrets jeder App und startet alle Docker-Compose-Stacks. Ein einzelner Playbook-Lauf reicht für den kompletten Zustand.
+**Ansible** (`infrastructure/ansible`) konfiguriert den Debian-Host danach: installiert Docker, klont das Repository nach `/opt/homelab`, kopiert die Apps des Hosts nach `/homelab/apps`, rendert die Secrets jeder App und startet alle Docker-Compose-Stacks. Ein einzelner Playbook-Lauf reicht für den kompletten Zustand. Für den Proxmox-Host selbst gibt es `playbooks/proxmox-host.yml` (Wake-on-LAN und die Rolle `fileserver` für Samba/NFS).
 
 **Raspberry Pi 5** (`homelab-pi-5`) ist ein zweiter Docker-Host im Heimnetz, außerhalb von Proxmox. Er ist nicht Teil von Terraform, Ansible oder der Pipeline: Seine Stacks (z. B. Matchday) werden von Hand gepflegt, ihre Compose-Dateien sind unter `hosts/homelab-pi-5/apps` versioniert. Über NetBird hängt er im selben Mesh, öffentliche Apps erreicht der Reverse Proxy per `peer:`. Er trägt außerdem die Verwaltungs- und Monitoring-Oberflächen (Arcane, Beszel, Glance), damit sie auch bei Ausfall der Debian-VM erreichbar bleiben. Debian-VM und VPS hängen per Arcane-Agent am Manager auf dem Pi. Details unter [Weitere Hosts](services.md#weitere-hosts).
 
@@ -61,7 +59,7 @@ homelab/
 ├── infrastructure/
 │   ├── proxmox/terraform/   VM-Provisionierung
 │   └── ansible/
-│       ├── roles/           common, docker, storage, homelab, proxmox_wol
+│       ├── roles/           common, docker, storage, homelab, proxmox_wol, fileserver
 │       └── playbooks/       docker-host.yml, proxmox-host.yml,
 │                             github-runner.yml, sync-reverse-proxy.yml
 └── homelab-secrets.yml.example
@@ -72,7 +70,7 @@ homelab/
 | Playbook | Zweck |
 | --- | --- |
 | `docker-host.yml` | Debian-Host konfigurieren, Secrets rendern, alle Apps des Hosts starten |
-| `proxmox-host.yml` | Proxmox-Host selbst konfigurieren (Wake-on-LAN) |
+| `proxmox-host.yml` | Proxmox-Host selbst konfigurieren (Wake-on-LAN, Samba/NFS-Fileserver) |
 | `github-runner.yml` | GitHub-Actions-Runner einrichten (Bootstrap, nur von Hand) |
 | `sync-reverse-proxy.yml` | Öffentliche NetBird-Services anlegen, aktualisieren, entfernen |
 

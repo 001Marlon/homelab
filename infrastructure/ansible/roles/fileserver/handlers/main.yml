@@ -1,0 +1,11 @@
+---
+- name: Restart Samba
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - smbd
+    - nmbd
+
+- name: Reload NFS exports
+  ansible.builtin.command: exportfs -ra

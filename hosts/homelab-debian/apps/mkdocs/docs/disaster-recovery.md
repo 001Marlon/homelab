@@ -58,36 +58,68 @@ terraform plan
 terraform apply
 ```
 
-Mit `yes` bestätigen. Danach existieren TrueNAS- und Debian-VM.
+Mit `yes` bestätigen. Danach existiert die Debian-VM.
 
-## 6. TrueNAS einrichten
+## 6. Storage auf dem Proxmox-Host
 
-Terraform legt nur die VM an und reicht die beiden HDDs durch - Installation, Pool, Benutzer und Shares sind (noch) Handarbeit in der TrueNAS-Weboberfläche.
+Die beiden 4-TB-HDDs hängen direkt am Proxmox-Host und bilden den ZFS-Mirror
+`tank`. TrueNAS gibt es nicht mehr - Pool, Samba und NFS liegen auf dem Host.
 
-1. **TrueNAS installieren**: VM `homelab-truenas01` in Proxmox über die Konsole von der eingehängten ISO installieren, danach die feste IP `192.168.178.201/24` setzen und die Weboberfläche unter `https://192.168.178.201` öffnen.
-2. **Pool**: *Storage → Create Pool*, Name `tank`, beide HDDs als **Mirror**.
+**Vorhandenen Pool importieren** (Neuaufbau mit den alten Platten):
 
-    !!! note
-        Ist der Pool nach einer Neuinstallation von TrueNAS noch auf den Platten vorhanden, stattdessen *Storage → Import Pool* verwenden - sonst sind die Daten weg.
+```bash
+zpool import tank          # ggf. -f, wenn der Pool zuletzt woanders lief
+zpool status tank          # mirror-0, beide Platten ONLINE, keine Fehler
+```
 
-3. **Dataset**: `tank` auswählen → *Add Dataset*, Name `media`, Preset **SMB**. Filme, Serien und Downloads liegen bewusst im selben Dataset, sonst funktionieren die Hardlinks/Atomic-Moves von HolyArrs nicht (siehe `apps/holyarrs/docker-compose.yml`). Struktur darin: `movies`, `tv`, `music`, `downloads/usenet/incomplete`, `downloads/usenet/holyarrs`.
-4. **Gruppe und Benutzer für UID/GID 3000** (entspricht `PUID`/`PGID` von HolyArrs, SABnzbd und Jellyfin):
-      - *Credentials → Groups → Add*: Name `media`, GID `3000`
-      - *Credentials → Users → Add*: z. B. `marlon`, UID `3000`, primäre Gruppe `media`, **SMB User** aktiv, Passwort setzen
-      - Beim Dataset `media` unter *Permissions → Edit* Owner `marlon` / Group `media` setzen (rekursiv)
-5. **SMB-Share** (Zugriff vom Windows-PC): Dataset `media` → *Create SMB Share*, Pfad `/mnt/tank/media`, Name `media`. SMB-Dienst starten und auf „Start automatically" stellen. Test im Explorer: `\\192.168.178.201\media`.
-6. **NFS-Share** (für den Docker-Host): Dataset `media` → *Create NFS Share*, Pfad `/mnt/tank/media`, Hosts `192.168.178.202`, unter *Advanced Options* **Mapall User** `marlon` und **Mapall Group** `media`. NFS-Dienst starten und auf „Start automatically" stellen.
+TrueNAS hatte die Datasets unter `/mnt/tank` gemountet (altroot). Fehlen nach
+dem Import die Mountpoints, umstellen:
 
-Durch Mapall gehört alles, was die Container über NFS schreiben, UID/GID 3000 - unabhängig davon, als wer der Container schreibt.
+```bash
+zfs set mountpoint=/mnt/tank/media tank/media
+zfs set mountpoint=/mnt/tank tank
+```
 
-Gemountet wird der Share später automatisch von der `storage`-Rolle (Schritt 10). Quelle und Ziel stehen in `homelab-secrets.yml` unter `storage.nfs_mounts`:
+!!! warning
+    **Kein `zpool upgrade` ausführen.** TrueNAS setzt neuere Feature-Flags; ein
+    Upgrade macht den Pool für ältere OpenZFS-Versionen unlesbar.
+
+**Neuen Pool anlegen** (leere Platten):
+
+```bash
+zpool create -o ashift=12 tank mirror \
+  /dev/disk/by-id/ata-<disk1> /dev/disk/by-id/ata-<disk2>
+zfs create tank/media
+zfs set recordsize=1M compression=lz4 atime=off tank/media
+```
+
+Inhalt von `tank/media`: `movies`, `tv`, `music`, `downloads` usw. - alles in
+einem Dataset, weil HolyArrs Hardlinks/Atomic-Moves braucht (siehe
+`apps/holyarrs/docker-compose.yml`).
+
+**Benutzer und Shares** legt die Ansible-Rolle `fileserver` an
+(`playbooks/proxmox-host.yml`, siehe Schritt 10). Sie liest Pfade und
+SMB-Zugang aus `homelab-secrets.yml`:
 
 ```yaml
 storage:
   nfs_mounts:
-    - src: "<TrueNAS-IP>:/mnt/<pool>/<dataset>"
+    - src: "192.168.178.200:/mnt/tank/media"
       path: /homelab/data/media
+  smb:
+    user: marlon
+    password: "<Passwort>"
 ```
+
+Die Rolle legt Gruppe `media` (GID 3000) und Benutzer `marlon` (UID 3000,
+nologin) an, schreibt `/etc/samba/smb.conf` (Share `media` → `/mnt/tank/media`)
+und `/etc/exports` (nur `192.168.178.202`, `all_squash` auf 3000:3000), setzt
+das SMB-Passwort und aktiviert `smbd`, `nmbd` und `nfs-server`.
+Alles, was die Container über NFS schreiben, gehört danach UID/GID 3000 -
+unabhängig davon, als wer der Container schreibt. Windows-Zugriff:
+`\\192.168.178.200\media`.
+
+Der NFS-Mount wird von der `storage`-Rolle (Schritt 10) eingehängt.
 
 ## 7. Docker-Host prüfen
 
@@ -127,13 +159,15 @@ homelab-debian | SUCCESS => {
 
 Erst bei erfolgreichem Test weitermachen.
 
-## 10. Docker-Host konfigurieren und alle Apps starten
+## 10. Proxmox-Host und Docker-Host konfigurieren
+
+Zuerst den Proxmox-Host selbst (Wake-on-LAN, Samba/NFS-Fileserver):
 
 ```bash
-ansible-playbook playbooks/docker-host.yml
+ansible-playbook playbooks/proxmox-host.yml
 ```
 
-Ein einzelner Lauf erledigt alles:
+Dann den Docker-Host. Der einzelne Lauf erledigt alles:
 
 1. `common`-Rolle: Grundpakete installieren (`ca-certificates`, `curl`, `git`, `gnupg`)
 2. `docker`-Rolle: offizielles Docker-APT-Repository einrichten, Docker Engine, Docker CLI, `containerd`, Docker-Buildx-Plugin und Docker-Compose-Plugin installieren, Docker-Service aktivieren und starten
@@ -141,7 +175,7 @@ Ein einzelner Lauf erledigt alles:
       - `nfs-common` installieren
       - alle Shares aus `storage.nfs_mounts` mounten und in `/etc/fstab` eintragen (`_netdev,nofail,x-systemd.mount-timeout=180`)
       - den lokalen Mountpoint per `chattr +i` schreibgeschützt machen, damit ohne Share nichts auf die lokale Platte geschrieben wird
-      - Docker per systemd-Drop-in (`/etc/systemd/system/docker.service.d/wait-for-nfs.conf`, `RequiresMountsFor=`) erst starten, wenn die Shares wirklich gemountet sind - sonst binden die Container nach einem Reboot den leeren lokalen Ordner statt des Shares ein. Ist TrueNAS nicht erreichbar, startet Docker bewusst gar nicht
+      - Docker per systemd-Drop-in (`/etc/systemd/system/docker.service.d/wait-for-nfs.conf`, `RequiresMountsFor=`) erst starten, wenn die Shares wirklich gemountet sind - sonst binden die Container nach einem Reboot den leeren lokalen Ordner statt des Shares ein. Ist der NFS-Server nicht erreichbar, startet Docker bewusst gar nicht
 4. `homelab`-Rolle:
       - Repository nach `/opt/homelab` klonen
       - die Dateien der Apps dieses Hosts (`hosts/homelab-debian/apps/<app>`) nach `/homelab/apps/<app>` kopieren
@@ -171,7 +205,7 @@ docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 
 Alle Container aus [Services](services.md) sollten `Up` sein.
 
-Der TrueNAS-Share muss gemountet sein und die Medien enthalten:
+Der Medien-Share muss gemountet sein und die Medien enthalten:
 
 ```bash
 findmnt /homelab/data/media
@@ -234,9 +268,9 @@ homelab-secrets.yml aus der Vorlage befüllen
         ↓
 Terraform erstellt die Infrastruktur
         ↓
-TrueNAS: Pool, Benutzer (UID 3000), SMB- und NFS-Share
+ZFS-Pool auf dem Proxmox-Host importieren (Samba/NFS kommt per Ansible)
         ↓
-Ansible konfiguriert den Docker-Host und mountet den NFS-Share
+Ansible konfiguriert Proxmox-Host (WoL, Samba/NFS) und Docker-Host (mountet den NFS-Share)
         ↓
 Ansible rendert Secrets und startet alle Apps
         ↓

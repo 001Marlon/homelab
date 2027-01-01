@@ -14,10 +14,9 @@
   loop_control:
     label: "{{ item.path }}"
 
-# nofail: Boot hängt nicht, wenn TrueNAS fehlt. x-systemd.mount-timeout: ein
-# Mount-Versuch darf bis zu 180 s dauern - TrueNAS braucht nach einem
-# Proxmox-Neustart deutlich über eine Minute, bis NFS antwortet.
-- name: Mount NFS shares from TrueNAS (persisted in /etc/fstab)
+# nofail: Boot hängt nicht, wenn der NFS-Server (Proxmox-Host) fehlt.
+# x-systemd.mount-timeout: ein Mount-Versuch darf bis zu 180 s dauern.
+- name: Mount NFS shares from the Proxmox host (persisted in /etc/fstab)
   ansible.posix.mount:
     src: "{{ item.src }}"
     path: "{{ item.path }}"

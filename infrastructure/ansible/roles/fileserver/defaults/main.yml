@@ -1,0 +1,7 @@
+---
+# Samba-/NFS-Fileserver auf dem Proxmox-Host. Teilt die Datasets aus
+# secrets.storage.nfs_mounts (Host-Pfad = Teil nach dem ':' in src).
+fileserver_group: media
+fileserver_group_gid: 3000
+fileserver_user: marlon
+fileserver_user_uid: 3000

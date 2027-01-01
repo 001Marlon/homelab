@@ -1,0 +1,4 @@
+# Verwaltet von Ansible (Rolle fileserver) - Änderungen werden beim nächsten Lauf überschrieben.
+{% for m in secrets.storage.nfs_mounts %}
+{{ m.src.split(':')[1] }} {{ hostvars['homelab-debian']['ansible_host'] }}(rw,sync,no_subtree_check,all_squash,anonuid={{ fileserver_user_uid }},anongid={{ fileserver_group_gid }},fsid={{ loop.index }})
+{% endfor %}

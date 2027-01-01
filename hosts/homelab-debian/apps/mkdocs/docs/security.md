@@ -19,7 +19,8 @@ Faustregel für neue Compose-Files: alles Nicht-Geheime (Zeitzone, Pfade, Ports,
 | Block | Enthält |
 | --- | --- |
 | `netbird_reverse_proxy` | API-Zugang zum NetBird-Server, Referenz auf den Docker-Host-Peer, das gemeinsame Reverse-Proxy-Passwort, die Liste der öffentlichen Services (siehe [Runbook](operations.md)) |
-| `terraform` | SSH-Public-Keys, Proxmox-Zugangsdaten, sowie je ein Werte-Satz für die TrueNAS- und die Debian-VM (VM-ID, Name, IP, Image) |
+| `terraform` | SSH-Public-Keys, Proxmox-Zugangsdaten, sowie der Werte-Satz für die Debian-VM (VM-ID, Name, IP, Image) |
+| `storage` | NFS-Mounts (Quelle → Mountpoint) und SMB-Zugang (Benutzer/Passwort) für den Medien-Share auf dem Proxmox-Host |
 | `apps.<name>` | Secrets/Config je App, ein Block pro App-Ordner unter `hosts/<host>/apps/`. Key muss exakt dem Ordnernamen entsprechen (z. B. `paperless` für `hosts/homelab-debian/apps/paperless`) |
 
 Innerhalb von `apps.<name>` steht optionalen, noch nicht eingerichteten Integrationen (z. B. ein API-Key für ein Widget, das noch nicht konfiguriert ist) der Wert `null` - das rendert als leere, aber vorhandene Umgebungsvariable statt eines Fehlers.

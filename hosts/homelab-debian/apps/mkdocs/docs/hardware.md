@@ -8,10 +8,10 @@
 | Mainboard | ASRock B550M-ITX/ac |
 | RAM | 16 GB DDR4 (2×8 GB) |
 | System-Disk | Samsung 990 PRO NVMe (1 TB) |
-| Daten-Disks | 2× 4 TB HDD |
+| Daten-Disks | 2× 4 TB HDD, ZFS-Mirror `tank` direkt am Host (~3,6 TB nutzbar) |
 
-!!! warning
-    Der RAM ist knapp verteilt: TrueNAS 5 GiB, Debian 9 GiB, der Runner-Container 1 GiB, bei 16 GB im Host (davon rund 14 GiB nutzbar). Die Summe bleibt damit unter dem physischen Speicher. Der Minecraft-Server sollte in Pelican ein eigenes Speicherlimit bekommen, sonst nimmt Java bis zu 95 % des VM-Speichers.
+!!! note
+    RAM-Aufteilung: Debian 9 GiB, der Runner-Container 1 GiB, bei 16 GB im Host (davon rund 14 GiB nutzbar). Seit dem Umzug von TrueNAS auf Host-ZFS (Samba/NFS direkt auf Proxmox) sind rund 5 GiB frei. Der Minecraft-Server sollte in Pelican ein eigenes Speicherlimit bekommen, sonst nimmt Java bis zu 95 % des VM-Speichers.
 
 ## Raspberry Pi (`homelab-pi-5`)
 
