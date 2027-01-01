@@ -11,12 +11,6 @@ resource "proxmox_virtual_environment_vm" "debian" {
   stop_on_destroy = true
   keyboard_layout = "de"
 
-  # Startreihenfolge 2: der Runner-Container startet danach (3), siehe
-  # infrastructure/bootstrap/terraform
-  startup {
-    order = 2
-  }
-
   cpu {
     cores = 8
     sockets = 1
