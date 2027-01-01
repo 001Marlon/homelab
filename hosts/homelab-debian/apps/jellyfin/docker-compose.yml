@@ -1,7 +1,7 @@
 # ============================================================
 # Jellyfin - Mediaserver
 #
-# Liest die Medien nur (read-only) vom TrueNAS-Mount. Öffentlich
+# Liest die Medien nur (read-only) vom NFS-Mount des Proxmox-Hosts. Öffentlich
 # unter jellyfin.marlonslk.de, ohne NetBird-Zusatzpasswort, weil
 # das die Jellyfin-Apps stört (eigener Login reicht).
 # ============================================================

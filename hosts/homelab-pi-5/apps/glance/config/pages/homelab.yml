@@ -72,9 +72,6 @@
               url: https://192.168.178.200:8006
               allow-insecure: true
               icon: sh:proxmox
-            - title: TrueNAS
-              url: http://192.168.178.201
-              icon: di:truenas-scale
             - title: FRITZ!Box
               url: http://192.168.178.1
               icon: mdi:router-wireless

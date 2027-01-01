@@ -1,12 +1,21 @@
 ---
-# Konfiguration des Proxmox-Hosts selbst (nicht der VMs). Terraform legt die VMs
-# an, dieses Playbook deckt, was direkt auf dem Host eingestellt wird.
+# Konfiguration des Proxmox-Hosts selbst (nicht der VMs). Terraform legt die VM
+# an, dieses Playbook deckt, was direkt auf dem Host eingestellt wird:
+# Wake-on-LAN und der Samba-/NFS-Fileserver für das Medien-Dataset.
 #
 #   ansible-playbook playbooks/proxmox-host.yml
 - name: Configure Proxmox host
   hosts: homelab-pve
   become: true
 
+  pre_tasks:
+    - name: Load homelab secrets
+      ansible.builtin.set_fact:
+        secrets: "{{ lookup('file', playbook_dir + '/../../../homelab-secrets.yml') | from_yaml }}"
+      tags: always
+
   roles:
     - role: proxmox_wol
       tags: wol
+    - role: fileserver
+      tags: fileserver

@@ -1,0 +1,27 @@
+[global]
+   workgroup = WORKGROUP
+   server string = Homelab PVE
+   netbios name = {{ ansible_facts['hostname'] }}
+   security = user
+   map to guest = never
+   server min protocol = SMB2_02
+   load printers = no
+   printing = bsd
+   printcap name = /dev/null
+   disable spoolss = yes
+   usershare max shares = 0
+   log file = /var/log/samba/log.%m
+   max log size = 1000
+
+{% for m in secrets.storage.nfs_mounts %}
+[{{ m.src.split(':')[1].split('/')[-1] }}]
+   path = {{ m.src.split(':')[1] }}
+   comment = {{ m.src.split(':')[1].split('/')[-1] | capitalize }}
+   browseable = yes
+   read only = no
+   valid users = {{ fileserver_user }}
+   force user = {{ fileserver_user }}
+   force group = {{ fileserver_group }}
+   create mask = 0660
+   directory mask = 0770
+{% endfor %}

@@ -66,7 +66,7 @@ resource "proxmox_virtual_environment_container" "github_runner" {
   start_on_boot = true
   started       = true
 
-  # Nach TrueNAS (1) und Debian (2)
+  # Nach der Debian-VM (2)
   startup {
     order = 3
   }

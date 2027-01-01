@@ -45,7 +45,7 @@ Alles hier ist öffentlich und enthält **keine Zugangsdaten**. Die liegen in ei
 
 | Ebene | Werkzeug | Aufgabe |
 | --- | --- | --- |
-| Hardware | **Proxmox VE** | Physischer Host zu Hause, trägt Debian-VM, TrueNAS und den Runner |
+| Hardware | **Proxmox VE** | Physischer Host zu Hause, trägt Debian-VM und Runner; 2× 4 TB als ZFS-Mirror direkt am Host (Samba/NFS) |
 | VMs | **Terraform** | Erstellt die VMs deklarativ: IDs, Adressen, Platten |
 | Server | **Ansible** | Installiert Docker, rendert die `.env` jeder App, startet alle Stacks |
 | Apps | **Docker Compose** | Ein Ordner pro App unter `hosts/<host>/apps/<app>` |
@@ -139,7 +139,7 @@ homelab/
 │   ├── bootstrap/terraform/      Der Runner selbst (verwaltet sich nicht selbst)
 │   └── ansible/
 │       ├── playbooks/            docker-host, proxmox-host, github-runner, sync-reverse-proxy
-│       └── roles/                common, docker, storage, homelab, proxmox_wol
+│       └── roles/                common, docker, storage, homelab, proxmox_wol, fileserver
 ├── .github/workflows/            Trigger deploy
 └── homelab-secrets.yml.example   Vorlage für alle Zugangsdaten
 ```

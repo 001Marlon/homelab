@@ -1,0 +1,82 @@
+---
+- name: Install Samba and NFS server
+  ansible.builtin.apt:
+    name:
+      - samba
+      - nfs-kernel-server
+    state: present
+    cache_valid_time: 3600
+
+- name: Create media group (GID 3000)
+  ansible.builtin.group:
+    name: "{{ fileserver_group }}"
+    gid: "{{ fileserver_group_gid }}"
+
+# Gleiche UID/GID wie in den Containern (HolyArrs, SABnzbd, Jellyfin: PUID/PGID 3000).
+- name: Create media user (UID 3000, no login)
+  ansible.builtin.user:
+    name: "{{ fileserver_user }}"
+    uid: "{{ fileserver_user_uid }}"
+    group: "{{ fileserver_group }}"
+    shell: /usr/sbin/nologin
+    home: /var/empty
+    create_home: false
+
+- name: Write Samba configuration
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Samba
+
+- name: Write NFS exports
+  ansible.builtin.template:
+    src: exports.j2
+    dest: /etc/exports
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload NFS exports
+
+# smbpasswd nimmt das Passwort nur im Klartext per stdin; Samba speichert dann
+# den NT-Hash. Der SHA-256 des Passworts in /etc/homelab-smb-pass.sha256 macht
+# den Task idempotent und erkennt Passwortwechsel in homelab-secrets.yml.
+- name: Read stored Samba password checksum
+  ansible.builtin.slurp:
+    src: /etc/homelab-smb-pass.sha256
+  register: fileserver_smb_checksum
+  failed_when: false
+
+- name: Set Samba password for {{ fileserver_user }}
+  ansible.builtin.command:
+    cmd: smbpasswd -s -a {{ fileserver_user }}
+    stdin: "{{ secrets.storage.smb.password }}\n{{ secrets.storage.smb.password }}"
+  when: >-
+    fileserver_smb_checksum.content is not defined or
+    (fileserver_smb_checksum.content | b64decode | trim) != (secrets.storage.smb.password | hash('sha256'))
+  no_log: true
+  notify: Restart Samba
+
+- name: Store Samba password checksum
+  ansible.builtin.copy:
+    content: "{{ secrets.storage.smb.password | hash('sha256') }}\n"
+    dest: /etc/homelab-smb-pass.sha256
+    owner: root
+    group: root
+    mode: "0600"
+  when: >-
+    fileserver_smb_checksum.content is not defined or
+    (fileserver_smb_checksum.content | b64decode | trim) != (secrets.storage.smb.password | hash('sha256'))
+  no_log: true
+
+- name: Enable and start Samba and NFS services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - smbd
+    - nmbd
+    - nfs-server
