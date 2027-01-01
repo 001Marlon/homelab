@@ -5,7 +5,7 @@
     state: present
 
 # Kein "mode": Ist der Share gemountet, würde Ansible sonst die Rechte der
-# Freigabe auf dem NAS ändern (dort 770 für die Medien-Gruppe).
+# Freigabe auf dem NFS-Server ändern (dort 770 für die Medien-Gruppe).
 - name: Create NFS mount points
   ansible.builtin.file:
     path: "{{ item.path }}"
@@ -32,7 +32,7 @@
 # statt dass Container still auf die lokale Platte schreiben. Der Share selbst
 # bleibt beschreibbar. Gesetzt wird das Attribut über einen Bind-Mount von /,
 # damit es auch bei aktivem Mount auf den lokalen Ordner wirkt. Bricht ab, wenn
-# im lokalen Ordner noch Dateien liegen - die müssen erst aufs NAS.
+# im lokalen Ordner noch Dateien liegen - die müssen erst auf den Share.
 - name: Make NFS mount points immutable while unmounted
   ansible.builtin.shell: |
     set -eu
