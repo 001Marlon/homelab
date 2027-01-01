@@ -108,6 +108,14 @@
       become: true
       become_user: "{{ runner_user }}"
 
+    - name: Trust host key of the Proxmox host
+      ansible.builtin.known_hosts:
+        path: "/home/{{ runner_user }}/.ssh/known_hosts"
+        name: "{{ hostvars['homelab-pve'].ansible_host }}"
+        key: "{{ lookup('pipe', 'ssh-keyscan -t ed25519 ' ~ hostvars['homelab-pve'].ansible_host) }}"
+      become: true
+      become_user: "{{ runner_user }}"
+
     - name: Check whether the runner is already registered
       ansible.builtin.stat:
         path: "{{ runner_dir }}/.runner"
@@ -187,6 +195,18 @@
 # den Debian-Host hat (z. B. vom Admin-PC aus).
 - name: Allow the runner to deploy to the Debian host
   hosts: homelab-debian
+  gather_facts: false
+  tasks:
+    - name: Authorize runner SSH key
+      ansible.posix.authorized_key:
+        user: root
+        key: "{{ hostvars['homelab-runner'].runner_ssh_key.ssh_public_key }}"
+        comment: github-actions-homelab-runner01
+
+# Der Runner konfiguriert auch den Proxmox-Host selbst (playbooks/proxmox-host.yml:
+# Wake-on-LAN, Samba/NFS-Fileserver).
+- name: Allow the runner to deploy to the Proxmox host
+  hosts: homelab-pve
   gather_facts: false
   tasks:
     - name: Authorize runner SSH key

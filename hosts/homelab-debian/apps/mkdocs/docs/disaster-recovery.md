@@ -255,7 +255,7 @@ cd ../../ansible
 ansible-playbook playbooks/github-runner.yml -e github_runner_token=<TOKEN>
 ```
 
-Das Playbook richtet den Runner ein und trägt seinen Deploy-Schlüssel auf dem Debian-Host ein. Danach den neuen State im Secrets-Repo committen.
+Das Playbook richtet den Runner ein und trägt seinen Deploy-Schlüssel auf dem Debian- und dem Proxmox-Host ein. Danach den neuen State im Secrets-Repo committen.
 
 ## Kurzfassung
 
