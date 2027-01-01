@@ -66,7 +66,6 @@ resource "proxmox_virtual_environment_container" "github_runner" {
   start_on_boot = true
   started       = true
 
-  # Nach der Debian-VM (2)
   startup {
     order = 3
   }
